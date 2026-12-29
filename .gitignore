@@ -1,5 +1,13 @@
 dist/
-.vercel/
 node_modules/
+*.log
+*.zip
+*.pb
+*.pbf
+cache/
+__pycache__/
+
+
+.vercel/
 .env*
 .openai/
