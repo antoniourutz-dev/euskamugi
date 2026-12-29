@@ -37,7 +37,9 @@ let routeCity=null,returnLayer='',shortcuts=[],locationAttempt=0;
 const homeKey='gasteiz26-casa';
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon,18);
 const initialGo=$('go').innerHTML;
-const map=chart({pick:pickLocation,select:selectObject,goCity:openCity});
+const map=chart({pick:pickLocation,select:selectObject,
+ chooseCity:c=>{if(mode==='form')set(current,townCentre(c))}
+});
 const cancelLocation=locateButton($('chart'),p=>map.locate(p,mode==='urban'&&!!following));
 const urbanLayers=mobility({
  paint:()=>{if(mode==='urban')map.layers(urbanLayers.frame(),urbanLayers.weather)},
@@ -68,6 +70,7 @@ $('foldSheet').onclick=()=>fold(true);
 $('date').innerHTML=Array.from({length:8},(_,i)=>{const d=dateStep(now.day,i);return `<option value="${d}">${i===0?'Hoy':i===1?'Mañana':shortDay(d)}</option>`}).join('');
 $('at').value=hh(Math.min(86399,now.time+3600));
 $('when').onchange=()=>show('dayTime',$('when').value!=='now');
+$('preferences').addEventListener('change',()=>{if(busy){interruptPlan();message('')}});
 function clock(){$('localClock').textContent=hh(local().time)}
 clock();setInterval(clock,10000);
 function buttons(){
@@ -191,7 +194,7 @@ function set(field,p){
  current=!endpoints.origin?'origin':'target';
  endSearch();if(picking)cancelPick();buttons();updateHome();message('');
  showEndpoints();
- if(!routeCity&&(!endpoints.origin||!endpoints.target))map.focus(p,15);
+ if(!routeCity&&(!endpoints.origin||!endpoints.target)&&(!p.c||p.name!==townCentre(p.c).name))map.focus(p,15);
  $('scr').scrollTop=0
 }
 function reverse(){
@@ -287,7 +290,7 @@ document.addEventListener('keydown',e=>{
  else if(routeCity)$('backCity').click()
 });
 function pointAt(field,lat,lon,name){
- const [x,z]=project(lon,lat),p=mapPoint(x,z,name,routeCity?net?.lookup:null);
+ const [x,z]=project(lon,lat),p=mapPoint(x,z,name,routeCity?net?.lookup:null,address.nearby);
  if(!p||routeCity&&p.c!==routeCity){
   const help=routeCity?'Elige un punto en '+codes[routeCity]+' y alrededores o pulsa «Entre ciudades».':'Selecciona un punto en Vitoria, Bilbao o Donostia.';
   return picking?note(help):message(help,true)
@@ -350,7 +353,7 @@ const exchanges=o=>!o.count?'A pie':o.count===1?'Directo':(o.count-1)+' transbor
 function legHTML(l,i){
  const walk=l.kind==='walk';
  const detail=walk?l.steps.map(s=>`<p>${s.turn?'Gira a la '+esc(s.turn)+' · ':''}${esc(s.name)} · ${km(s.len)}</p>`).join(''):l.via.map(([name,time])=>`<p>${fmt(time)} · ${esc(name)}</p>`).join('');
- return `<article class="step ${l.kind}" style="--tint:${tint(l)}">
+ return `<article class="routeStep ${l.kind}" style="--tint:${tint(l)}">
  <button class="rideTitle" data-leg="${i}" title="Ver tramo en el mapa">
  ${walk?icon('walk'):chip(l)}<span class="pathName">${walk?'A pie · '+duration(l.sec)+' · '+km(l.metres):'Hacia '+esc(l.dest)}</span>${icon('focus',16)}</button>
  ${walk?'':`<small>${esc(l.operator)}${l.regional?' · Interurbano':''}${l.source&&l.source!=='GTFS'?' · '+esc(l.source):''}</small>`}
@@ -360,9 +363,17 @@ function legHTML(l,i){
  </article>`
 }
 function drawOptions(){
- $('itOptions').innerHTML=result.options.map((o,i)=>`<button class="option26" data-option="${i}" aria-pressed="${i===index}"><b>${duration(result.tracking[i].end-o.start)} · ${exchanges(o)}</b><span>${fmt(o.start)} → ${fmt(result.tracking[i].end)}</span><span>${esc(o.connection||o.legs.filter(l=>l.k).map(l=>l.k).join(' → ')||'A pie')} · ${km(o.walking)}</span></button>`).join('');
- const selected=$('itOptions').children[index];
- $('itOptions').scrollLeft=Math.max(0,selected.offsetLeft-$('itOptions').children[0].offsetLeft-10)
+ const box=$('itOptions'),focus=document.activeElement?.dataset.option;
+ show('compareRoutes',result.options.length>1);
+ $('compareTitle').textContent='Comparar '+result.options.length+' rutas';
+ box.innerHTML=result.options.map((o,i)=>{
+  const t=result.tracking[i],line=o.connection||o.legs.filter(l=>l.k).map(l=>l.k).join(' → ');
+  const info=(o.count?exchanges(o)+' · ':'')+km(o.walking)+' a pie';
+  return '<button class="option26" data-option="'+i+'" aria-pressed="'+(i===index)+'">'+
+   '<b>'+esc(line||'A pie')+' · '+duration(t.end-o.start)+'</b><span>'+fmt(o.start)+' → '+fmt(t.end)+'</span>'+
+   '<span>'+info+'</span></button>'
+ }).join('');
+ if(focus!=null)box.children[focus]?.focus({preventScroll:true})
 }
 const span=(t,n)=>`<div class="stepTimes"><b>${fmt(t)}</b><span>${esc(n)}</span></div>`;
 function monitor(){
@@ -418,7 +429,10 @@ function option(i){
 }
 $('itineraries').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.hasAttribute('data-option'))option(+b.dataset.option);
+ if(b.hasAttribute('data-option')){
+  if(smallView())$('compareRoutes').open=false;
+  option(+b.dataset.option)
+ }
  if(b.hasAttribute('data-leg'))map.leg(result.options[index].legs[+b.dataset.leg]);
  if(b.hasAttribute('data-continue')){
   const p=result.options[index].legs[+b.dataset.continue].alight;
@@ -849,7 +863,8 @@ worker.onmessage=({data:d})=>{
    message(d.status.some(s=>s.missing)?'Faltan horarios y no se ha encontrado una ruta. Revisa las fuentes o inténtalo con conexión.':'No se ha encontrado una combinación con ese margen. Prueba otra hora, otro día o la preferencia «Mejor opción».',true);
    return
   }
-  result=d;switchMode('results');option(0);
+  result=d;$('compareRoutes').open=!smallView();
+  switchMode('results');option(0);
   nextCheck=Date.now()+7500
  }else if(d.kind==='watch'){
   result.tracking=d.tracking;result.clock=d.clock;monitor()

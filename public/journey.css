@@ -16,8 +16,10 @@
 .ends .icon{width:36px;height:36px}
 .ends input{width:0;flex:1;user-select:text;font-weight:650;font-size:.91rem;text-overflow:ellipsis}
 .ends input::placeholder{color:#adc0d6}
-.endDot{width:11px;height:11px;border:2px solid var(--mint);border-radius:50%;display:block}
-.endDot.finish{border-color:#ff9f91;border-radius:3px}
+.endDot{display:grid;place-items:center;flex:none;width:21px;height:21px;background:var(--mint);border-radius:50%;font-weight:850;font-style:normal;color:#092332;font-size:.79rem}
+.endDot.finish{background:#c5a5ff;border-radius:6px}
+#journey .journeyHead h2{line-height:1.2;font-size:clamp(.96rem,3.8vw,1.15rem)}
+@media(max-width:380px){#journey .ends>div{padding-left:8px;gap:6px}#journey .ends input{font-size:.87rem}}
 #swap{position:absolute;top:50%;right:0;transform:translateY(-50%);background:#b4d7ff0a;border-radius:50%;color:#e5f1ff}
 #swap:hover{background:#94bdff20}
 .jPicks{display:flex;gap:8px;margin:14px 0}

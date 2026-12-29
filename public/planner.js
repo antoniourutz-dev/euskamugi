@@ -98,12 +98,13 @@ export function planner({get,cam,mob,dirty,hm,enter,leave,tell,offset,refreshCli
   const val=editing?inputs[key].value.trim():'',dir=get().dir;
   let html='<div class="jPicks">'+(key==='a'?'<button data-here="1">'+icon('locate',16)+'Mi ubicación</button>':'')+'<button data-mark="'+key+'">'+icon('pin',16)+'Elegir en el mapa</button></div>';
   if(!val&&!ends.a&&!ends.b&&saved().length)html+='<h3>Mis rutas · En este navegador</h3>'+saved().map((p,i)=>'<button data-saved="'+i+'" class="item locationRow">'+icon('star',18)+'<span>'+esc(p.a.name)+' <em>→</em> '+esc(p.b.name)+'</span>'+icon('right',14)+'</button>').join('');
-  if(!val)html+='<h3>'+(editing?'Destinos frecuentes':'Elige '+(key==='a'?'el origen':'el destino'))+'</h3>';
-  outside=localSuggestions(val);
-  html+='<div class="doorLink"><button data-territory="open">'+icon('swap',17)+'Puerta a puerta · Entre ciudades</button><div>'+['Bilbao','Donostia'].map(n=>'<button data-quickcity="'+n+'">'+n+'</button>').join('')+'</div></div>';
-  if(outside.length)html+=outside.map((p,i)=>dir.row({...p,id:String(i),ico:'pin'},'data-outside')).join('');
+  if(!val)html+='<h3>Elige '+(key==='a'?'el origen':'el destino')+'</h3>';
   const list=dir.search(val,14).filter(p=>p.id!==ends[key==='a'?'b':'a']?.id);
-  html+=list.map(p=>dir.row(p,'data-pick')).join('')||'<p>No se encuentra. Prueba otra calle o marca el punto en el mapa.</p>';
+  html+=list.map(p=>dir.row(p,'data-pick')).join('');
+  outside=localSuggestions(val);
+  if(!list.length&&!outside.length)html+='<p>Prueba otra calle o marca el punto en el mapa.</p>';
+  if(outside.length)html+='<h3>Entre ciudades</h3>'+outside.map((p,i)=>dir.row({...p,id:String(i),ico:'pin'},'data-outside')).join('');
+  if(!val||!list.length)html+='<div class="doorLink"><button data-territory="open">'+icon('swap',17)+'Entre ciudades</button><div>'+['Bilbao','Donostia'].map(n=>'<button data-quickcity="'+n+'">'+n+'</button>').join('')+'</div></div>';
   $('suggest').innerHTML=html;$('suggest').hidden=false;
   $('settings').hidden=editing||!ends.a||!ends.b;
   $('jResults').hidden=true;
@@ -379,4 +380,3 @@ export function planner({get,cam,mob,dirty,hm,enter,leave,tell,offset,refreshCli
  function resize(){if(open&&options[selected])fit(options[selected].legs)}
  return {start,finish,tick,mapClick,resize,get open(){return open},get marking(){return !!mark},escape(){if(mark)cancel();else finish()}}
 }
-

@@ -114,7 +114,11 @@ test('La búsqueda local filtra antes de ordenar y admite calles, portales y mun
   ['ss','bi','Serrano Anguita 3','Irun','Kursaal'],
   ['bi','ss','Sabino Arana 77','Barakaldo','Guggenheim']
  ]){
-  assert.match(names.search(street,other,1,city)[0].sub,/Portal/);
+  const door=names.search(street,other,1,city)[0];
+  assert.match(door.sub,/Portal/);
+  const near=mapPoint(door.x+1,door.z+1,null,[],names.nearby);
+  assert.match(near.name,/^Cerca de /);
+  assert.equal(near.x,door.x+1);assert.equal(near.z,door.z+1);
   assert.equal(names.search(area,other,1,city)[0].c,city);
   assert.ok(names.search('Estación',other,10,city).every(p=>p.c===city));
   assert.equal(names.search(spot,city,1,city)[0].c,city);

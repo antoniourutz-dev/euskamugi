@@ -16,10 +16,10 @@ export function localPoint(p){
 export function promptPlaces(city,other){
  return placesFor(city).filter(p=>!other||Math.hypot(p.x-other.x,p.z-other.z)>5)
 }
-export function mapPoint(x,z,name,lookup){
+export function mapPoint(x,z,name,lookup,nearby){
  const c=town(x,z);
  if(!cities.includes(c))return null;
- let label=name;
+ let label=name||nearby?.(c,x,z);
  if(!label){
   let nearest=60;
   for(const [a,b,n] of lookup||[]){

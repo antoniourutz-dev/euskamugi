@@ -71,5 +71,22 @@ export function catalogue(){
   }
   return picked
  }
- return {add,stationList,streetList,search,stations}
+ // Keep the tap coordinates. The closest known address only names the point.
+ function nearby(c,x,z){
+  let nearest=85*85,label;
+  const consider=(a,b,name,number)=>{
+   const d=(a-x)**2+(b-z)**2;
+   if(d<nearest){
+    nearest=d;label=name+(number?', '+number:'')
+   }
+  };
+  for(const {point:p,addresses} of rows){
+   if(p.c!==c)continue;
+   if(addresses){
+    for(let i=0;i<addresses.length;i+=3)consider(addresses[i],addresses[i+1],p.name,addresses[i+2])
+   }else consider(p.x,p.z,p.name)
+  }
+  return label?'Cerca de '+label:null
+ }
+ return {add,stationList,streetList,search,stations,nearby}
 }

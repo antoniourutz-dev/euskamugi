@@ -16,7 +16,7 @@ export const tint=l=>l.color||(l.k&&l.op&&!l.regional?lineColor(l.op,l.k):l.kind
 const ll=p=>Array.isArray(p)?[42.85-p[1]/111100,p[0]/81740-2.675]:[42.85-p.z/111100,p.x/81740-2.675];
 const pin=(html,width=30,height=30)=>L.divIcon({className:'tag26',html,iconSize:[width,height],iconAnchor:[width/2,height/2]});
 const A='#53efbe',B='#c5a5ff';
-export function chart({select,pick,goCity}){
+export function chart({select,pick,chooseCity}){
  const map=L.map('land',{zoomControl:false,preferCanvas:true,zoomSnap:.25,minZoom:6,maxZoom:18,attributionControl:true});
  map.attributionControl.setPrefix(false);
  const attr='© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
@@ -65,7 +65,7 @@ export function chart({select,pick,goCity}){
   const pts=cities.map(townCentre);
   for(const p of pts)if(![a?.c,b?.c].includes(p.c)){
    const txt=codes[p.c];
-   L.marker(ll(p),{icon:pin(`<div class="place26">${txt}</div>`,txt.length*9+35,32),title:'Explorar '+txt}).addTo(markers).on('click',()=>goCity(p.c))
+   L.marker(ll(p),{icon:pin(`<div class="place26">${txt}</div>`,txt.length*9+35,32),title:'Elegir '+txt}).addTo(markers).on('click',()=>chooseCity(p.c))
   }
   all=a&&b?[a,b]:pts;extent(all,15)
  }

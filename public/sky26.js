@@ -77,6 +77,7 @@ export function skyView(c,city,select){
  const tourButton=document.getElementById('tour29');
  const tourState=()=>{tourButton.textContent=trip?.playing?'Detener vista previa':'Recorrer en 3D';tourButton.setAttribute('aria-pressed',String(!!trip?.playing))};
  let net,reference,chart,colors={},enabled=new Set(),choice,frame={},W,H,dirty=true,wasMoving=false,raf,last=0,lightMinute;
+ let resizePending=false;
  let follow,suspended=false,tracked=[],sample=0,visibleKey='',frameTime=0;
  function network(source){
   net=regionNet(source,origin);
@@ -115,6 +116,13 @@ export function skyView(c,city,select){
  function render(t){
   raf=0;
   if(!W||!H)return;
+  // Changing the WebGL drawing buffer clears it. Resize and draw together,
+  // especially as the mobile sheet opens and closes over the map.
+  if(resizePending){
+   resizePending=false;
+   chart?.resize();cam.resize(W,H);cam.update();
+   if(!chart&&!frame.journey){canvas.width=W;canvas.height=H}
+  }
   const dt=Math.min(.05,(t-last)/1000);last=t;
   const age=Math.max(0,Math.min(4.5,(t-sample)*.001));
   for(const v of tracked){
@@ -173,9 +181,10 @@ export function skyView(c,city,select){
   layout=urbanLayout(W,H);cam.move(layout.offset);draw(true)
  }
  function resize(){
-  W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;
-  layout=urbanLayout(W,H);chart?.resize();cam.resize(W,H);cam.update();
-  if(!chart&&!frame.journey){canvas.width=W;canvas.height=H}
+  const width=canvas.clientWidth,height=canvas.clientHeight;
+  resizePending||=W!==width||H!==height;
+  W=width;H=height;if(!W||!H)return;
+  layout=urbanLayout(W,H);
   if(frame.journey){if(!trip?.playing)center()}
   else if(!follow&&atHome(cam.target,initialView))center(true);
   else cam.move(layout.offset);

@@ -37,7 +37,7 @@
    <button data-spot="rail" aria-label="Estación de tren" title="Estación de tren" data-icon="rail"></button>
    <button data-spot="air" aria-label="Aeropuerto de Foronda" title="Aeropuerto de Foronda" data-icon="plane"></button>
   </div>
-  <a id="openTerritory" href="/viaje.html"><span data-icon="swap"></span>Entre ciudades</a>
+  <a id="openTerritory" href="/viaje.html?desde=vg"><span data-icon="swap"></span>Entre ciudades</a>
   <nav class="cities27" aria-label="Mapas metropolitanos"><a href="/viaje.html?ciudad=bi"><span data-icon="blocks"></span>Bilbao 3D</a><a href="/viaje.html?ciudad=ss"><span data-icon="blocks"></span>Donostia 3D</a></nav>
   <div id="results" hidden></div>
   <div id="tabs"><button id="transportTab" aria-pressed="true">Transporte</button><button id="mobTab" aria-pressed="false">Movilidad<span id="mobNum" hidden></span></button></div>
@@ -52,12 +52,12 @@
  </aside>
  <button class="surface" id="quickPlan" aria-label="Planificar ruta"><span data-icon="directions"></span>Ruta</button>
  <aside class="surface" id="journey" hidden aria-label="Planificador de viajes">
-   <div class="journeyHead"><span data-icon="directions"></span><h2>Cómo llegar</h2><button class="icon" id="foldPlan" aria-label="Ver mapa" data-icon="down"></button><button class="icon" id="exitPlan" aria-label="Cerrar planificador" data-icon="x"></button></div>
+   <div class="journeyHead"><span data-icon="directions"></span><h2>Cómo llegar en Vitoria</h2><button class="icon" id="foldPlan" aria-label="Ver mapa" data-icon="down"></button><button class="icon" id="exitPlan" aria-label="Cerrar planificador" data-icon="x"></button></div>
    <div id="planScroll">
     <div id="jForm">
       <div class="ends">
-       <div><i class="endDot"></i><input id="jA" aria-label="Origen" type="search" placeholder="Elige un origen" autocomplete="off" spellcheck="false"><button class="icon" id="jLocate" data-icon="locate" title="Usar mi ubicación" aria-label="Usar mi ubicación"></button></div>
-       <div><i class="endDot finish"></i><input id="jB" aria-label="Destino" type="search" placeholder="¿A dónde vas?" autocomplete="off" spellcheck="false"><button class="icon" data-mark="b" data-icon="pin" title="Elegir destino en el mapa" aria-label="Elegir destino en el mapa"></button></div>
+       <div><i class="endDot" aria-hidden="true">A</i><input id="jA" aria-label="Origen" type="search" placeholder="¿Desde dónde sales?" autocomplete="off" spellcheck="false"><button class="icon" id="jLocate" data-icon="locate" title="Usar mi ubicación" aria-label="Usar mi ubicación"></button></div>
+       <div><i class="endDot finish" aria-hidden="true">B</i><input id="jB" aria-label="Destino" type="search" placeholder="¿A dónde vas?" autocomplete="off" spellcheck="false"><button class="icon" data-mark="b" data-icon="pin" title="Elegir destino en el mapa" aria-label="Elegir destino en el mapa"></button></div>
        <button id="swap" class="icon" data-icon="swap" title="Intercambiar origen y destino" aria-label="Intercambiar origen y destino"></button>
       </div>
       <div id="suggest" hidden></div>
