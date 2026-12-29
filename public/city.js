@@ -4,7 +4,7 @@ import {clamp} from './network.js';
 import {software} from './software.js';
 import {streetScene} from './street-scene.js';
 import {ground,terrain,streetColor,width,size,nearby} from './ground.js';
-import {terrainRenderer} from './terrain-renderer.js';
+import {terrainRenderer,baseTerrain} from './terrain-renderer.js';
 const PI=Math.PI, H=PI/180;
 import {paintLand} from './relief29.js';
 import {lighting} from './light29.js';
@@ -12,25 +12,25 @@ const top=['#d7c6b6','#e8d9c6','#c9b9ae','#c3927c','#dccebc','#d5d3c8','#f2e7d5'
 const sides=['#919d9f','#acb4b1','#bfbcb3','#d6cbb9'];
 const rgb=new T.Color(),matrix=new T.Matrix4();
 function detailTile(scene,tiles,invalidate,span=1100){
- const mid=span>1100;
+ const mid=span>1100,limit=mid?6500:1140;
  let plane,texture,canvas,pending=false;
  return state=>{
-  if(state.dist>(mid?5100:1140)||mid&&state.dist<950){if(plane)plane.visible=false;return}
-  if(!plane){
-   canvas=document.createElement('canvas');
-   texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
-   plane=new T.Mesh(new T.PlaneGeometry(span,span),new T.MeshBasicMaterial({map:texture,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
-   plane.rotation.x=-PI/2;plane.position.x=Infinity;plane.renderOrder=1;scene.add(plane)
-  }
-  plane.visible=Number.isFinite(plane.position.x);
+  if(state.dist>limit||mid&&state.dist<950){if(plane)plane.visible=false;return}
+  if(!canvas)canvas=document.createElement('canvas');
+  if(plane)plane.visible=true;
   const {x,z}=state;
-  if(pending||Math.abs(x-plane.position.x)<span*.19&&Math.abs(z-plane.position.z)<span*.19)return;
+  if(pending||plane&&Math.abs(x-plane.position.x)<span*.19&&Math.abs(z-plane.position.z)<span*.19)return;
   pending=true;
-  tiles.paint(canvas,1792,x,z,span,()=>{
+  tiles.paint(canvas,mid?2048:1792,x,z,span,()=>{
+   if(!plane){
+    texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+    plane=new T.Mesh(new T.PlaneGeometry(span,span),new T.MeshBasicMaterial({map:texture,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+    plane.rotation.x=-PI/2;plane.renderOrder=1;scene.add(plane)
+   }
    pending=false;plane.position.set(x,.16,z);texture.needsUpdate=true;
-   plane.visible=state.dist<=(mid?5100:1140)&&(!mid||state.dist>=950);
-   invalidate?.()
-  })
+   plane.visible=state.dist<=limit&&(!mid||state.dist>=950);
+   if(tiles.async)invalidate?.()
+  },()=>{pending=false})
  }
 }
 // Batch by position so Three can cull whole neighbourhoods when zooming in.
@@ -173,16 +173,14 @@ export function cameraSystem(canvas,city,net,invalidate){
   scene.background=new T.Color('#102037');
   scene.fog=new T.FogExp2('#10223b',.000054);
   tiles=terrainRenderer(city);
-  const baseCanvas=document.createElement('canvas'),map=new T.CanvasTexture(baseCanvas);
-  ready=new Promise(resolve=>{
-   tiles.paint(baseCanvas,Math.min(4096,renderer.capabilities.maxTextureSize),cx,cz,span,()=>{
-    map.needsUpdate=true;resolve();
-    if(tiles.async)invalidate?.()
-   })
+  const res=Math.min(4096,renderer.capabilities.maxTextureSize);
+  ready=baseTerrain(tiles,document.createElement('canvas'),res,cx,cz,span,surface=>{
+   const map=new T.CanvasTexture(surface);
+   map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());map.colorSpace=T.SRGBColorSpace;
+   terrainMesh=new T.Mesh(new T.PlaneGeometry(span,span),new T.MeshBasicMaterial({map}));
+   terrainMesh.position.set(cx,0,cz);terrainMesh.rotation.x=-PI/2;scene.add(terrainMesh);
+   if(tiles.async)invalidate?.()
   });
-  map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());map.colorSpace=T.SRGBColorSpace;
-  terrainMesh=new T.Mesh(new T.PlaneGeometry(span,span),new T.MeshBasicMaterial({map}));
-  terrainMesh.position.set(cx,0,cz);terrainMesh.rotation.x=-PI/2;scene.add(terrainMesh);
   if(city.backdrop){
    const {map,x,z,width,height}=city.backdrop;
    const texture=new T.CanvasTexture(map);texture.colorSpace=T.SRGBColorSpace;
@@ -192,7 +190,7 @@ export function cameraSystem(canvas,city,net,invalidate){
   buildingFocus={value:new T.Vector3()};
   let walls;
   for(const b of city.bounds?districts(city.b,1):[city.b])walls=blocks({b},scene,sunState,buildingFocus,walls);
-  const close=detailTile(scene,tiles,invalidate),mid=city.bounds?detailTile(scene,tiles,invalidate,5550):null;
+  const close=detailTile(scene,tiles,invalidate),mid=city.bounds?detailTile(scene,tiles,invalidate,7600):null;
   drawDetail=s=>{mid?.(s);close(s)};
   scene.add(sky,sun);
   vegetation(city,scene,+net.day.slice(4,6));insertLandmarks(city.models,scene);drawFleet=net.regional?{render(){}}:streetScene(scene,net,inView)

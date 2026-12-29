@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1522">
-<title>Puerta a puerta · Gasteiz 3D 3.1</title>
+<title>Planificador · Euskamugi</title>
 <link rel="icon" href="/brand.svg">
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <link rel="apple-touch-icon" href="/icon-180.png">
@@ -14,7 +14,7 @@
 <link rel="preload" href="/lib/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/lib/leaflet.css">
 <link rel="stylesheet" href="/pwa.css"><link rel="stylesheet" href="/journey.css"><link rel="stylesheet" href="/viaje.css"><link rel="stylesheet" href="/mobility28.css"><link rel="stylesheet" href="/map29.css"><link rel="stylesheet" href="/map-position.css">
-<link rel="stylesheet" href="/urban.css">
+<link rel="stylesheet" href="/urban.css"><link rel="stylesheet" href="/route32.css">
 <script defer src="/pwa.js"></script>
 </head>
 <body class="travel">
@@ -81,34 +81,38 @@
  <aside id="side">
   <button id="foldSheet" aria-label="Ampliar mapa"><span></span></button>
   <div id="scr">
+   <div id="tripBar" hidden>
+    <button id="backCity"><span aria-hidden="true">‹</span> <b id="backLabel"></b></button>
+    <button id="territoryTrip"><span data-icon="swap"></span>Entre ciudades</button>
+   </div>
    <section id="inputForm">
-    <div class="tinyTitle"><span data-icon="directions"></span> Viajes por Euskadi</div>
-    <h1>Puerta a puerta</h1>
+    <h1 id="planTitle">Entre ciudades</h1>
     <div class="terminals">
-     <label><i class="startDot"></i><span>Origen<input id="origin" type="search" aria-label="Origen" autocomplete="off" placeholder="Dirección, parada o lugar"></span></label>
-     <label><i class="endDot26"></i><span>Destino<input id="target" type="search" aria-label="Destino" autocomplete="off" placeholder="¿A dónde vas?"></span></label>
+     <label><i class="startDot" aria-hidden="true">A</i><span>Origen<input id="origin" type="search" aria-label="Origen" autocomplete="off" enterkeyhint="next" placeholder="¿Desde dónde sales?"></span></label>
+     <label><i class="endDot26" aria-hidden="true">B</i><span>Destino<input id="target" type="search" aria-label="Destino" autocomplete="off" enterkeyhint="search" placeholder="¿A dónde vas?"></span></label>
      <button id="reverse" aria-label="Intercambiar origen y destino" title="Intercambiar origen y destino" data-icon="swap"></button>
     </div>
-    <div id="quick"><button id="locate"><span data-icon="locate"></span>Ubicación</button><button id="myHouse"><span data-icon="star"></span>Mi casa</button><button id="pin"><span data-icon="pin"></span>Mapa</button></div>
+    <div id="quick"><button id="locate"><span data-icon="locate"></span>Mi ubicación</button><button id="myHouse" hidden><span data-icon="star"></span>Mi casa</button><button id="pin"><span data-icon="pin"></span><span id="pinText">Origen en mapa</span></button></div>
+    <div id="message" role="status" hidden></div>
     <div id="suggestions" hidden></div>
     <div id="preferences">
      <div id="prefill" class="notice26" hidden></div>
      <div class="pair">
-      <label>Hora del viaje<select id="when"><option value="now">Salir ahora</option><option value="depart">Salir a las</option><option value="arrive">Llegar antes de</option></select></label>
-      <label>Margen interurbano<select id="margin"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option></select></label>
+      <label>Cuándo<select id="when"><option value="now">Salir ahora</option><option value="depart">Salir a las</option><option value="arrive">Llegar antes de</option></select></label>
+      <label>Preferencia<select id="preference"><option value="fast">Mejor opción</option><option value="walk">Caminar menos</option><option value="direct">Sin transbordos</option><option value="train">Priorizar Cercanías</option></select></label>
      </div>
      <div class="pair" id="dayTime" hidden><label>Día<select id="date"></select></label><label>Hora local<input type="time" id="at"></label></div>
-     <div class="pair"><label>Preferencia<select id="preference"><option value="fast">Mejor opción</option><option value="train">Priorizar Cercanías</option><option value="walk">Caminar menos</option><option value="direct">Sin transbordos</option></select></label><label class="flat"><input type="checkbox" id="flat">Evitar escaleras</label></div>
+     <details id="moreTrip"><summary>Más opciones</summary>
+      <div class="pair"><label id="marginField">Margen de enlace<select id="margin"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option></select></label><label class="flat"><input type="checkbox" id="flat">Evitar escaleras</label></div>
+      <div id="homeOptions"></div>
+     </details>
      <button id="go" class="go26"><span data-icon="directions"></span>Buscar rutas</button>
-     <div id="message" role="status" hidden></div>
-     <div id="shortcuts26"><h3>Destinos frecuentes</h3><div id="quickCities"></div></div>
-     <div id="homeOptions"></div>
-     <p class="fine">En Vitoria, Bilbao y Donostia puedes elegir un portal o un punto en el mapa. En otras localidades, selecciona una parada interurbana.</p>
+     <div id="shortcuts26"><h3 id="placesTitle">Elige un punto de partida</h3><div id="quickCities"></div></div>
     </div>
    </section>
    <section id="itineraries" hidden>
     <button class="back26" id="edit"><span data-icon="settings"></span>Editar viaje</button>
-    <div id="queryTitle"></div><div id="itOptions"></div>
+    <div id="queryTitle"></div><div id="itOptions" role="group" aria-label="Rutas disponibles"></div>
     <div id="itinerary"></div>
     <div id="liveState" role="status"></div>
     <div id="chain"></div>

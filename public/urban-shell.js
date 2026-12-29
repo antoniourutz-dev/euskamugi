@@ -5,7 +5,7 @@ import {esc} from './directory.js';
 const $=id=>document.getElementById(id);
 
 // Move the actual camera buttons so planner and city can never bind a second map.
-export function urbanShell({fold,edit,map,select,openLayer,showFleet}){
+export function urbanShell({fold,localPlan,edit,map,select,openLayer,showFleet}){
  const urban=()=>!$('cityHud').hidden;
  let city;
  const details=$('dialog');
@@ -36,7 +36,7 @@ export function urbanShell({fold,edit,map,select,openLayer,showFleet}){
  };
  $('expand').onclick=()=>fold(false);
  $('collapse').onclick=()=>fold(true);
- $('plan').onclick=$('quickPlan').onclick=()=>edit();
+ $('plan').onclick=$('quickPlan').onclick=()=>localPlan();
  $('openTerritory').onclick=e=>{if(e.metaKey||e.ctrlKey)return;e.preventDefault();edit()};
  $('showFleet').onclick=showFleet;
  $('quickMob').onclick=()=>{fold(false);$('mode28').querySelector('[data-mode=mobility]').click()};
@@ -76,7 +76,6 @@ export function urbanShell({fold,edit,map,select,openLayer,showFleet}){
    $('otherCities').innerHTML=['vg','bi','ss'].filter(k=>k!==c).map(k=>'<a href="'+cityUrl(k)+'">'+icon('blocks',16)+codes[k]+' 3D</a>').join('');
    $('scr').scrollTop=0
   }else{
-   document.title='Puerta a puerta · Gasteiz 3D 3.1';
    $('cities29').append($('light29'),$('findMe'));
    $('tools').prepend($('dim'),$('viewAll'),$('in'),$('out'))
   }

@@ -96,6 +96,22 @@ export function skyView(c,city,select){
    major:city.labels.slice(0,townPoints(c).length),type:k=>net.lines[k].mode,lineLabel:k=>k,priority:s=>s.lines.some(coreLine)?20:40});
   reference=source;chart.resize();dirty=true
  }
+ function drawEndpoints(points){
+  const ctx=canvas.getContext('2d');
+  ctx.save();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='800 14px Manrope, sans-serif';
+  points.forEach((point,i)=>{
+   if(!point)return;
+   const p=relative(point),{x,y,s}=cam.project(p.x,p.z,1);
+   if(!s)return;
+   ctx.strokeStyle='#0c2032';ctx.lineWidth=2.5;
+   ctx.fillStyle=i?'#c5a5ff':'#53efbe';
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-9,y-12);
+   ctx.arc(x,y-23,14,2.27,.87);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#0c2032';ctx.fillText(i?'B':'A',x,y-22)
+  });
+  ctx.restore()
+ }
  function render(t){
   raf=0;
   if(!W||!H)return;
@@ -125,6 +141,7 @@ export function skyView(c,city,select){
     pins.render(frame.mobility,W,H)
    }
   }
+  if(frame.pins)drawEndpoints(frame.pins);
   locationDot.paint(cam,myPosition,W,H);
   dirty=false;frameTime=t;
   if(moving||trip?.playing||tracked.length&&age<4.4)raf=requestAnimationFrame(loop)
@@ -158,6 +175,7 @@ export function skyView(c,city,select){
  function resize(){
   W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;
   layout=urbanLayout(W,H);chart?.resize();cam.resize(W,H);cam.update();
+  if(!chart&&!frame.journey){canvas.width=W;canvas.height=H}
   if(frame.journey){if(!trip?.playing)center()}
   else if(!follow&&atHome(cam.target,initialView))center(true);
   else cam.move(layout.offset);
@@ -194,6 +212,10 @@ export function skyView(c,city,select){
   signal:ctrl.signal,tracking,draw:()=>draw(true),
   start(){if(trip?.playing){trip.stop();tourState()}},
   tap(x,y,touch){
+   if(frame.choosePoint){
+    const p=cam.groundAt(x,y);
+    frame.choosePoint(p.x+origin.x,p.z+origin.z);return
+   }
    if(frame.journey){const l=trip.hit(x,y);if(l)showLeg(l);return}
    const h=frame.net?chart?.hit(x,y,touch):mixed.hit(x,y);
    if(h?.place){select(h.place);return}
@@ -239,11 +261,17 @@ export function skyView(c,city,select){
    const minute=Math.floor(now.time/60);
    if(minute!==lightMinute||data.weather!==previous.weather){lightMinute=minute;cam.light(sunlight(data.weather,now.day,now.time));dirty=true}
    if(data.journey){
+    if(!previous.journey){
+     const ctx=layer.getContext('2d');
+     ctx.save();ctx.resetTransform();ctx.clearRect(0,0,layer.width,layer.height);ctx.restore();
+     tracked=[];follow=null;enabled=new Set();choice=null;visibleKey='';
+    }
     trip??=tripOverlay(cam,canvas,origin);
     trip.set(data.journey);tourState();
     return draw(true)
    }
-   if(previous.mobility!==data.mobility)dirty=true;
+   if(previous.journey){trip?.stop();trip=null;dirty=true}
+   if(data.pins!==previous.pins||previous.mobility!==data.mobility)dirty=true;
    if(data.net&&reference!==data.net)network(data.net);
    if(!data.net){tracked=[];follow=null;return draw(true)}
    if(follow!==data.follow){layout=urbanLayout(W,H);cam.move({...neutral,...layout.offset});suspended=false;follow=data.follow}

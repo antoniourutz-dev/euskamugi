@@ -33,7 +33,7 @@ function cercanias(today){
  }
  return national.job
 }
-async function program(op,day){
+async function program(op,day,useCalendar=false){
  let d=programs.get(op);
  if(supports(d,op,day))return d;
  const url=base+(op==='vg'?'network':(regional(op)?'regional-':'area-')+op)+'.json';
@@ -41,7 +41,9 @@ async function program(op,day){
  try{stored=await (await (await caches.open('gasteiz3d-journey-v2')).match(url))?.json()}catch{}
  d=supports(stored,op,day)?stored:await json(url);
  const today=local().day;
- if(!supports(d,op,day)||((d.day||d.start)<(op==='vg'?dateStep(today,-1):today)&&navigator.onLine!==false)){
+ // A local search can use the full published calendar immediately. Only
+ // expired/missing operators need to rebuild a GTFS feed before routing.
+ if(!supports(d,op,day)||(!useCalendar&&(d.day||d.start)<(op==='vg'?dateStep(today,-1):today)&&navigator.onLine!==false)){
   try{
    let next;
    if(op==='vg'){
@@ -128,7 +130,7 @@ export function operatorSet(q){
 }
 // Bound the wait before the first result. Completed requests are picked
 // up during the early second check without re-fetching those feeds.
-const kindWait=q=>q.kind==='town'?750:q.kind==='plan'?3200:6500;
+const kindWait=q=>q.kind==='town'?750:q.kind==='plan'?(q.a.c===q.b.c?1600:3200):6500;
 // Match only unambiguous municipal entries for the central coach station.
 export function platforms(rows,day,dep,board,now){
  if(!fresh(board?.stamp,now,80))return;
@@ -205,7 +207,8 @@ async function load(q,withStreet){
  if(current&&ops.some(commuter))for(const path of ['cercanias/live','cercanias/positions'])void readLive(path);
  const departures=q.a.c==='vg',boardPath=departures?'interurban/salidas':'interurban/llegadas';
  if(current&&cities.includes('vg')&&q.a.c!==q.b.c)paths.push(boardPath);
- const results=Promise.allSettled(ops.map(op=>q.entry?townProgram(op,q):program(op,day)));
+ const inCity=q.a.c===q.b.c&&['bi','ss'].includes(q.a.c);
+ const results=Promise.allSettled(ops.map(op=>q.entry?townProgram(op,q):program(op,day,inCity)));
  const work=withStreet?Promise.all(cities.map(loadGraph)):Promise.resolve();
  if(ops.some(regional)&&!atlas)atlas=await json(base+'atlas25.json');
  // Give the schedule and model priority over polling many operators on a slow connection.

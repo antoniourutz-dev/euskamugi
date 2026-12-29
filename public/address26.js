@@ -43,14 +43,15 @@ export function catalogue(){
    add({name,alias,x:addresses[i],z:addresses[i+1],c,sub:(locality(c,addresses[i],addresses[i+1])||where)+' · '+(addresses[2]?'Calle con portales':'Vía pública')},6,addresses)
   }
  }
- function search(value,preferred,limit=10){
+ function search(value,preferred,limit=10,scope=null){
   const input=norm(value),keys=words(value),number=keys.findLast(k=>/^\d{1,4}[a-z]?$/.test(k)),rest=keys.filter(k=>k!==number);
   if(!input)return [];
   const found=[];
   const redirect={'san sebastian':'ss',donosti:'ss',bilbo:'bi',gasteiz:'vg',vitoria:'vg',bilbao:'bi',donostia:'ss'};
   const center=Object.hasOwn(redirect,input)?redirect[input]:null;
-  if(center)found.push([-60,townCentre(center)]);
+  if(center&&(!scope||scope===center))found.push([-60,townCentre(center)]);
   for(const {point:p,text,label,priority,addresses} of rows){
+   if(scope&&p.c!==scope)continue;
    const door=number&&addresses&&rest.length;
    if(!(door?rest:keys).every(k=>text.includes(k))||(!keys.length&&!label.includes(input)))continue;
    let score=priority+(label.startsWith(input)?-5:0)+(label===input?-5:0)+(p.c===preferred?-1:0);

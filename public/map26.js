@@ -4,6 +4,7 @@ import {leafletFollow} from './follow-view.js';
 import {landscape} from './relief29.js';
 import {arrange} from './pins28.js';
 import './lib/leaflet.js';
+import {cities} from './planner-scope.js';
 import {codes,townCentre} from './territory.js';
 import {unpackPath} from './tracking.js';
 import {esc} from './directory.js';
@@ -61,12 +62,29 @@ export function chart({select,pick,goCity}){
  function overview(a,b){
   trip=null;$('chart').classList.remove('isTrip');$('tour29').hidden=true;
   showPins(a,b);
-  const pts=['vg','bi','ss'].map(townCentre);
+  const pts=cities.map(townCentre);
   for(const p of pts)if(![a?.c,b?.c].includes(p.c)){
    const txt=codes[p.c];
    L.marker(ll(p),{icon:pin(`<div class="place26">${txt}</div>`,txt.length*9+35,32),title:'Explorar '+txt}).addTo(markers).on('click',()=>goCity(p.c))
   }
   all=a&&b?[a,b]:pts;extent(all,15)
+ }
+ // In-city planning reuses the loaded model and its projected coordinates.
+ // Never render the regional overview or reload city data between point picks.
+ function localOverview(city,a,b,net,reframe=true){
+  trip=null;$('chart').classList.remove('isTrip');$('tour29').hidden=$('dim').hidden=true;
+  const pins=[a,b],points=pins.filter(Boolean);
+  frame={net,pins,enabled:[],choice:{},vehicles:[],stops:[],choosePoint(x,z){
+   const [lat,lng]=ll([x,z]);pick({lat,lng})
+  }};
+  if(scene)scene.paint(frame);
+  else{
+   c=city;map.invalidateSize({pan:false});showPins(a,b);all=points
+  }
+  if(!reframe)return;
+  if(points.length===2)fit(points.map(p=>[p.x,p.z]));
+  else if(points.length)focus(points[0],15,1450);
+  else center()
  }
  function line(l,onClick){
   if(!l?.points?.length)return;
@@ -88,6 +106,7 @@ export function chart({select,pick,goCity}){
     if(item!==trip)return;
     if(err)return journey(a,b,o,false)
    }
+   $('dim').hidden=false;$('dim').textContent='2D';
    $('tour29').hidden=false;
    scene.paint(frame);scene.center();
    return
@@ -193,6 +212,10 @@ export function chart({select,pick,goCity}){
  new ResizeObserver(resize).observe($('chart'));
  async function mode(code,d3){
   const n=++requested;
+  if(scene&&code===c&&d3){
+   $('dim').hidden=false;$('dim').textContent='2D';
+   scene.resize();scene.paint(frame);scene.center(true);await scene.ready;return
+  }
   scene?.dispose();scene=null;c=code;clear();
   $('land').hidden=!!d3;$('sky').hidden=!d3;$('turn').hidden=!d3;
   $('dim').hidden=!c;$('dim').textContent=d3?'2D':'3D';
@@ -233,5 +256,5 @@ export function chart({select,pick,goCity}){
   if(tracking||inside===false||(!scene&&$('land').hidden))return locationPreview(p,tracking);
   focus(p,positionZoom(p),Math.min(8000,Math.max(650,(p.accuracy||0)*5)))
  }
- return {overview,journey,leg,vehicles,focus,fit,layers,paint,mode,center,layout,resize,locate}
+ return {overview,localOverview,journey,leg,vehicles,focus,fit,layers,paint,mode,center,layout,resize,locate}
 }

@@ -1,3 +1,4 @@
+import {cities,placesFor} from '../public/planner-scope.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -73,8 +74,8 @@ test('Caducidad de incidencias y selección de un icono superpuesto',()=>{
  assert.equal(arrange([{id:'first'},pt],pt,()=>({x:120,y:140}),500,500).result[0].p,pt)
 });
 test('En las vistas de ciudad y el mapa general solo aparecen las tres capitales',()=>{
- const s=fs.readFileSync('public/viaje.js','utf8'),map=fs.readFileSync('public/map26.js','utf8');
- assert.ok(s.includes("towns=['vg','bi','ss']")&&map.includes("['vg','bi','ss'].map(townCentre)"));
+ assert.deepEqual(cities,['vg','bi','ss']);
+ assert.deepEqual(placesFor(null).map(p=>p.c),cities);
  assert.ok(!fs.readFileSync('public/viaje.html','utf8').includes('Arrasate'));
  assert.ok(!swSource().includes('/data/model-ar.json')&&!swSource().includes('/data/area-arrasate.json'));
  assert.ok(!fs.readFileSync('public/planner.js','utf8').includes('Arrasate'))
