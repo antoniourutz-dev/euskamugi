@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101a29"><title>Gasteiz 3D 3.0 · Transporte público de Vitoria-Gasteiz</title>
+<meta name="theme-color" content="#101a29"><title>Gasteiz 3D 3.1 · Transporte público de Vitoria-Gasteiz</title>
 <link rel="modulepreload" href="/app.js">
 <link rel="modulepreload" href="/lib/three.module.min.js">
 <link rel="modulepreload" href="/lib/three.core.min.js">
@@ -17,15 +17,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gasteiz 3D">
-<link rel="stylesheet" href="/pwa.css"><link rel="stylesheet" href="/map29.css"><link rel="stylesheet" href="/map-position.css"><link rel="stylesheet" href="/lib/leaflet.css"><script defer src="/pwa.js"></script>
-<link rel="stylesheet" href="/real.css">
+<link rel="stylesheet" href="/pwa.css"><link rel="stylesheet" href="/map29.css"><link rel="stylesheet" href="/map-position.css"><link rel="stylesheet" href="/lib/leaflet.css"><link rel="stylesheet" href="/mobile.css"><script defer src="/pwa.js"></script>
 </head>
 <body>
 <main id="viewer" aria-label="Visor 3D del transporte de Vitoria-Gasteiz">
  <div id="map" role="application" aria-label="Mapa de transporte. Usa las flechas para moverte, Q y E para girar, más y menos para acercarte. Pulsa barra para buscar una parada." tabindex="0">
   <canvas id="city"></canvas><div class="vignette"></div><canvas id="routes"></canvas><canvas id="vehicles"></canvas>
  </div>
- <div id="loading"><img src="/brand.svg" alt="" width="50"><b>Gasteiz <em>3D</em></b><small id="loadText">Preparando el mapa de Vitoria-Gasteiz…</small><span></span><a id="retryLoad" href="/">Reintentar carga</a></div>
+ <div id="loading" role="status"><img src="/brand.svg" alt="" width="50"><b>Gasteiz <em>3D</em></b><small id="loadText">Preparando el mapa de Vitoria-Gasteiz…</small><span></span><a id="retryLoad" href="/">Reintentar carga</a></div>
  <aside class="surface" id="layers" aria-label="Líneas y paradas">
   <div class="brand"><img src="/brand.svg" width="39" height="39" alt=""><h1>Gasteiz <em>3D</em></h1>
    <button id="info" class="icon" aria-label="Información y controles" title="Información y controles" data-icon="info"></button>
@@ -38,7 +37,7 @@
    <button data-spot="rail" aria-label="Estación de tren" title="Estación de tren" data-icon="rail"></button>
    <button data-spot="air" aria-label="Aeropuerto de Foronda" title="Aeropuerto de Foronda" data-icon="plane"></button>
   </div>
-  <div class="links30"><a id="openTerritory" href="/viaje.html"><span data-icon="swap"></span>Entre ciudades</a><button type="button" data-real><span data-icon="blocks"></span>Vista real</button></div>
+  <a id="openTerritory" href="/viaje.html"><span data-icon="swap"></span>Entre ciudades</a>
   <nav class="cities27" aria-label="Mapas metropolitanos"><a href="/viaje.html?ciudad=bi"><span data-icon="blocks"></span>Bilbao 3D</a><a href="/viaje.html?ciudad=ss"><span data-icon="blocks"></span>Donostia 3D</a></nav>
   <div id="results" hidden></div>
   <div id="tabs"><button id="transportTab" aria-pressed="true">Transporte</button><button id="mobTab" aria-pressed="false">Movilidad<span id="mobNum" hidden></span></button></div>
@@ -85,7 +84,6 @@
  <div id="right" class="mapbuttons">
   <select id="light29" aria-label="Luz del mapa" title="Luz del mapa"><option value="day">☀ Día</option><option value="auto">Auto</option><option value="night">☾ Noche</option></select>
   <button class="surface" id="findMe" type="button" aria-label="Mi ubicación" title="Mi ubicación"></button>
-  <button class="surface smallReal" data-real title="Vista real" aria-label="Vista real">Real</button>
    <button id="sights" class="surface" title="Vitoria en 3D · Lugares destacados" aria-label="Lugares destacados en 3D" data-icon="blocks"></button>
   <button id="north" class="surface" title="Orientar al norte" aria-label="Orientar al norte"><span>N</span><svg width="26" height="26" viewBox="0 0 28 28"><path d="M14 1 22 17 14 14 6 17Z" fill="#ff6673"/><path d="m14 27 8-10-8-3-8 3Z" fill="#c6d7e8"/></svg></button>
   <div class="surface zoom"><button title="Acercar" aria-label="Acercar" id="closer" data-icon="plus"></button><button title="Alejar" aria-label="Alejar" id="far" data-icon="minus"></button></div>
@@ -100,7 +98,7 @@
  <div id="navigation" class="surface">
   <a id="openConnections" href="/conexiones.html" title="Trenes, autobuses interurbanos, BUX, noche y eventos"><span data-icon="swap"></span>Conexiones</a>
   <button id="board" title="Vista desde el puesto de conducción"><span data-icon="wheel"></span>Cabina</button>
-  <button id="pilot" title="Volar con el teclado o los mandos" aria-pressed="false"><span data-icon="game"></span><span id="pilotText">Vuelo libre</span></button>
+  <button id="pilot" aria-label="Vuelo libre" title="Volar con el teclado o los mandos" aria-pressed="false"><span data-icon="game"></span><span id="pilotText">Vuelo libre</span></button>
   <button class="installApp" data-install title="Instalar Gasteiz 3D" aria-label="Instalar Gasteiz 3D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></button>
   <button id="help" class="icon" title="Controles del mapa" aria-label="Controles del mapa" data-icon="keyboard"></button>
  </div>

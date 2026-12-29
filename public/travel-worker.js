@@ -1,3 +1,4 @@
+import {sharedLines} from './transit-groups.js';
 import {compileCercanias,commuter} from './cercanias29.js';
 import {compile,covered,dateStep} from './network.js';
 import {compileArea,centres,areaOps,opName,readGraph,town} from './territory.js';
@@ -144,9 +145,58 @@ export function platforms(rows,day,dep,board,now){
   if(call.notice)call.r.stationNotice=call.notice
  }
 }
+// The viewer may use a subset. Never put it in programs, which the planner also reads.
+let entryCity,entryJob;
+const bundled=new Map(),renewing=new Map();
+async function demand(q){
+ if(!['bi','ss'].includes(q.c))return {};
+ if(entryCity!==q.c||!entryJob){
+  entryCity=q.c;
+  bundled.clear();
+  entryJob=json(base+'entry-'+q.c+'.json').catch(()=>null)
+ }
+ const entry=await entryJob;
+ if(!entry)return {};
+ const preset=sharedLines(q.c,new URLSearchParams({ciudad:q.c,lineas:q.preset||''}),entry.directory);
+ const activeKeys=new Set(preset||q.keys||Object.keys(entry.directory));
+ if(q.extra)activeKeys.add(q.extra);
+ return {entry,activeKeys}
+}
+async function townProgram(op,q){
+ const full=programs.get(op);
+ if(supports(full,op,q.day))return full;
+ const part=q.entry.areas[op],url=base+'area-'+op+'.json';
+ const complete=part&&[...q.activeKeys].every(k=>q.entry.directory[k]?.operator!==op||part.patterns.some(p=>p.k===k));
+ if(!bundled.has(op)){
+  const src={};
+  bundled.set(op,src);
+  src.cached=(async()=>{
+   try{return await (await (await caches.open('gasteiz3d-journey-v2')).match(url))?.json()}catch{}
+  })()
+ }
+ const src=bundled.get(op),cached=await src.cached;
+ if(supports(cached,op,q.day)&&cached.day>=(part?.day||''))return cached;
+ if(complete)return part;
+ if(!src.full)src.full=json(url).catch(e=>{delete src.full;throw e});
+ return src.full
+}
+// Even on an expired calendar, deliver the routes first. Never simulate out-of-date times.
+function renew(q,status){
+ for(const {op,expired} of status){
+  if(!expired||!q.entry||Date.now()<(renewing.get(op)||0))continue;
+  renewing.set(op,Date.now()+120000);
+  program(op,q.day).then(()=>{
+   if(lastId===q.id)self.postMessage({kind:'reload',id:q.id})
+  }).catch(()=>{})
+ }
+}
 async function load(q,withStreet){
  const {cities,ops}=operatorSet(q);
  if(q.kind==='town'&&['bi','ss'].includes(cities[0]))ops.push('pesa');
+ if(q.entry){
+  const wanted=new Set([...q.activeKeys].map(k=>q.entry.directory[k]?.operator));
+  for(let i=ops.length-1;i>=0;i--)if(!wanted.has(ops[i]))ops.splice(i,1)
+ }
  if(withStreet){scene=[];sceneAtlas=null}
  for(const c of graphs.keys())if(!cities.includes(c)||!withStreet)graphs.delete(c);
  for(const op of programs.keys())if(!ops.includes(op))programs.delete(op);
@@ -155,13 +205,14 @@ async function load(q,withStreet){
  if(current&&ops.some(commuter))for(const path of ['cercanias/live','cercanias/positions'])void readLive(path);
  const departures=q.a.c==='vg',boardPath=departures?'interurban/salidas':'interurban/llegadas';
  if(current&&cities.includes('vg')&&q.a.c!==q.b.c)paths.push(boardPath);
- const results=Promise.allSettled(ops.map(op=>program(op,day)));
+ const results=Promise.allSettled(ops.map(op=>q.entry?townProgram(op,q):program(op,day)));
  const work=withStreet?Promise.all(cities.map(loadGraph)):Promise.resolve();
  if(ops.some(regional)&&!atlas)atlas=await json(base+'atlas25.json');
  // Give the schedule and model priority over polling many operators on a slow connection.
- if(q.kind==='town'&&sceneAtlas?.key?.split('|')[0]!==String(q.id))await results;
+ const first=q.kind==='town'&&sceneAtlas?.key?.split('|')[0]!==String(q.id);
+ if(first)await results;
  const rt=Promise.allSettled(paths.map(readLive));
- const [schedule]=await Promise.all([results,work,limit(rt,kindWait(q))]);
+ const [schedule]=await Promise.all([results,work,limit(rt,first?0:kindWait(q))]);
  const now=Date.now()/1000,clock=q.simulation??clockAt(day,local(now)),rows=[],status=[],loc={};
  for(const op of ops)loc[op]=raw[(commuter(op)?'cercanias':op)+'/positions'];
  loc.siri=raw['alavabus/siri'];
@@ -173,15 +224,18 @@ async function load(q,withStreet){
   const data=answer.value;
   if(q.kind==='town'&&data.patterns&&op!=='vg'){
    const ps=patterns(data),keys=new Set(ps.map(p=>p.k));
-   for(const p of ps)catalog.push({...p,name:data.routeNames?.[p.k]});
+   for(const p of ps)if(!q.activeKeys||q.activeKeys.has(p.k))catalog.push({...p,name:data.routeNames?.[p.k]});
    if(op==='bilbobus'||op==='dbus')for(const [k,name] of Object.entries(data.routeNames||{}))if(!keys.has(k))missing.push({k,name,op})
+  }
+  if(q.entry&&!supports(data,op,day)){
+   status.push({op,name,missing:true,expired:true});continue
   }
   const changes=commuter(op)?railData(raw['cercanias/live']):op==='rail'?railData(raw['rail/live']):busData(raw[op+'/trip_updates']);
   const feed=current?{changes,alerts:raw[op+'/alerts']}:null;
   let updates=0,n=0;
   for(const shift of shifts){
    const trips=op==='vg'?vitoriaRuns(data,day,shift,current?raw:{},now):regional(op)?
-    regionalRuns(data,atlas,day,shift,feed,current?loc:{},now):areaRuns(data,day,shift,feed,current?loc:{},now);
+    regionalRuns(data,atlas,day,shift,feed,current?loc:{},now):areaRuns(data,day,shift,feed,current?loc:{},now,q.activeKeys);
    for(const r of trips){
     if(shift===0){n++;if(op==='vg'&&q.kind==='town')catalog.push(r)}
     if(r.deltas?.some(d=>d!=null))updates++;
@@ -264,11 +318,21 @@ export async function handle(q){
  }
  lastId=id;
  if(kind==='town'){
-  const {rows,status,catalog,missing}=await load({kind,id,day:q.day,simulation:q.simulation,a:{c:q.c},b:{c:q.c}},false);
+  const view=await demand(q);
   if(lastId!==id)return;
-  const key=[id,q.day,...status.map(s=>s.op+'-'+s.updated)].join('|');
+  const {rows,status,catalog,missing}=await load({...q,...view,a:{c:q.c},b:{c:q.c}},false);
+  if(lastId!==id)return;
+  const key=[id,q.day,...(view.activeKeys||[]),...status.map(s=>s.op+'-'+s.updated)].join('|');
   const changed=sceneAtlas?.key!==key||q.c==='vg';
-  if(changed)sceneAtlas={...networkAtlas(q.c,catalog,missing),key};
+  if(changed){
+   sceneAtlas={...networkAtlas(q.c,catalog,view.entry?.missing||missing),key};
+   if(view.entry){
+    const net=sceneAtlas.net;
+    net.lines={...view.entry.directory,...net.lines};
+    net.lookup=view.entry.lookup
+   }
+  }
+  renew({...q,...view},status);
   scene=rows;sceneTown=q.c;sceneDay=q.day;
   self.postMessage({...displayFleet(id,true,q),status,net:changed?sceneAtlas.net:undefined});return
  }

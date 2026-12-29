@@ -3,70 +3,17 @@ import {insertLandmarks,season,paintLandmarks} from './architecture.js';
 import {clamp} from './network.js';
 import {software} from './software.js';
 import {streetScene} from './street-scene.js';
-const PI=Math.PI, H=PI/180, size=15000;
+import {ground,terrain,streetColor,width,size} from './ground.js';
+import {terrainRenderer} from './terrain-renderer.js';
+const PI=Math.PI, H=PI/180;
 import {paintLand} from './relief29.js';
 import {lighting} from './light29.js';
-const ground='#d2dbd0',terrain=['','#adcfa6','#8ebd92','#90c88c','#63b6cf','#b0c9ae','#c9ced0','#d3d4c9','#f3d9a8'];
 const top=['#d7c6b6','#e8d9c6','#c9b9ae','#c3927c','#dccebc','#d5d3c8','#f2e7d5'];
 const sides=['#919d9f','#acb4b1','#bfbcb3','#d6cbb9'];
 const rgb=new T.Color(),matrix=new T.Matrix4();
-function streetColor(w){
- return w===-2?'#838992':w<0?'#61b4cb':w>=10?'#fff9e6':w>=6?'#fffcf5':w>=3?'#f5f5ee':'#e7e8df'
-}
-const width=w=>w===-2?3:w<0?-w:w>=6?w+3:w+1;
-function terrainMap(city,res,ox=0,oz=0,span=size,existing){
- const detail=span<size;
- function outside(a,margin=250){
-  return detail&&a[0]!==4&&a.length<120&&(Math.abs(a[1]-ox)>span/2+margin||Math.abs(a[2]-oz)>span/2+margin)
- }
- const c=existing||document.createElement('canvas');c.width=c.height=res;
- const ctx=c.getContext('2d',{alpha:false});
- ctx.fillStyle=ground;ctx.fillRect(0,0,res,res);
- ctx.translate(res/2,res/2);ctx.scale(res/span,res/span);ctx.translate(-ox,-oz);
- if(city.backdrop){
-  const {map,x,z,width,height}=city.backdrop;
-  ctx.drawImage(map,x,z,width,height)
- }
- function path(a,ox=0,oz=0){
-  ctx.moveTo(a[1]+ox,a[2]+oz);
-  for(let i=3;i<a.length;i+=2)ctx.lineTo(a[i]+ox,a[i+1]+oz);
- }
- for(let a of city.a){
-  if(outside(a,750))continue;
-  ctx.beginPath();path(a);ctx.closePath();ctx.fillStyle=terrain[a[0]];ctx.fill();
-  if(a[0]===3){ctx.strokeStyle='#80ad80';ctx.lineWidth=1.5;ctx.stroke()}
- }
- ctx.lineJoin=ctx.lineCap='round';
- for(let a of city.r){
-   if(outside(a,820))continue;
-   let w=a[0];ctx.beginPath();path(a);
-   if(detail&&w>=5){
-    ctx.lineWidth=width(w)+3.6;ctx.strokeStyle='#c0c6c6';ctx.stroke();
-    ctx.lineWidth=width(w)+1.2;ctx.strokeStyle='#acb7b8';ctx.stroke();
-   }
-   ctx.lineWidth=width(w);ctx.strokeStyle=streetColor(w);ctx.stroke();
-   if(w>=10||detail&&w>=6){ctx.lineWidth=detail?.34:1.1;ctx.strokeStyle='#adbcc8';ctx.setLineDash(detail?[3,5]:[6,9]);ctx.stroke();ctx.setLineDash([])}
- }
- if(detail){
-   for(let a of city.r){
-     if(outside(a,1200)||a[0]!==-2)continue;
-     ctx.beginPath();path(a);
-     ctx.lineWidth=3.35;ctx.strokeStyle='#2d343b';ctx.stroke();
-     ctx.lineWidth=1.9;ctx.strokeStyle='#9dafbc';ctx.stroke();
-     ctx.lineWidth=1.22;ctx.strokeStyle='#263646';ctx.stroke()
-   }
- }
- for(let b of city.b){
-  if(outside(b))continue;
-  const h=b[0];ctx.beginPath();path(b,h*.58,h*.8);ctx.closePath();
-  ctx.fillStyle='rgba(24,43,54,.24)';ctx.fill();
-  ctx.beginPath();path(b);ctx.closePath();ctx.strokeStyle='#899496';ctx.lineWidth=1.4;ctx.stroke()
- }
- return c
-}
-function detailTile(city,scene,span=1100){
+function detailTile(scene,tiles,invalidate,span=1100){
  const mid=span>1100;
- let plane,texture,canvas;
+ let plane,texture,canvas,pending=false;
  return state=>{
   if(state.dist>(mid?5100:1140)||mid&&state.dist<950){if(plane)plane.visible=false;return}
   if(!plane){
@@ -75,13 +22,28 @@ function detailTile(city,scene,span=1100){
    plane=new T.Mesh(new T.PlaneGeometry(span,span),new T.MeshBasicMaterial({map:texture,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
    plane.rotation.x=-PI/2;plane.position.x=Infinity;plane.renderOrder=1;scene.add(plane)
   }
-  plane.visible=true;
-  if(Math.abs(state.x-plane.position.x)<span*.19&&Math.abs(state.z-plane.position.z)<span*.19)return;
-  plane.position.set(state.x,.16,state.z);
-  terrainMap(city,1792,state.x,state.z,span,canvas);texture.needsUpdate=true
+  plane.visible=Number.isFinite(plane.position.x);
+  const {x,z}=state;
+  if(pending||Math.abs(x-plane.position.x)<span*.19&&Math.abs(z-plane.position.z)<span*.19)return;
+  pending=true;
+  tiles.paint(canvas,1792,x,z,span,()=>{
+   pending=false;plane.position.set(x,.16,z);texture.needsUpdate=true;
+   plane.visible=state.dist<=(mid?5100:1140)&&(!mid||state.dist>=950);
+   invalidate?.()
+  })
  }
 }
-function blocks(city,scene,lightVector,focus={value:new T.Vector3()}){
+// Batch by position so Three can cull whole neighbourhoods when zooming in.
+function districts(items,start){
+ const areas=new Map();
+ for(const item of items){
+  const key=Math.floor(item[start]/1450)+','+Math.floor(item[start+1]/1450);
+  if(!areas.has(key))areas.set(key,[]);
+  areas.get(key).push(item)
+ }
+ return areas.values()
+}
+function blocks(city,scene,lightVector,focus={value:new T.Vector3()},shared){
  const pos=[],col=[],uv=[],index=[],vs=[];
  function vert(x,y,z,c,u,v,light=1){
   pos.push(x,y,z);rgb.set(c);col.push(rgb.r*light,rgb.g*light,rgb.b*light);uv.push(u,v);
@@ -112,10 +74,10 @@ function blocks(city,scene,lightVector,focus={value:new T.Vector3()}){
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  geo.setAttribute('color',new T.Float32BufferAttribute(col,3));
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(index);
- const mat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true});
+ const mat=shared||new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true});
  mat.forceSinglePass=true;
 
- mat.onBeforeCompile=shader=>{
+ if(!shared)mat.onBeforeCompile=shader=>{
   shader.uniforms.vehicleFocus=focus;shader.uniforms.sunState=lightVector;
   shader.vertexShader='varying vec2 blockPos;varying vec2 wall; varying float depthM;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nblockPos=position.xz;wall=uv;depthM=-mvPosition.z;');
   shader.fragmentShader='uniform vec4 sunState;uniform vec3 vehicleFocus;varying vec2 blockPos;varying vec2 wall; varying float depthM;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -141,7 +103,7 @@ function blocks(city,scene,lightVector,focus={value:new T.Vector3()}){
   }`);
  };
  const buildings=new T.Mesh(geo,mat);buildings.renderOrder=2;scene.add(buildings);
- return focus
+ return mat
 }
 function vegetation(city,scene,month){
  const leaves=season(month);
@@ -158,14 +120,18 @@ function vegetation(city,scene,month){
     }
   }
  }
- const mesh=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),new T.MeshLambertMaterial({flatShading:true}),trees.length);
- trees.forEach(([x,z,r],i)=>{
+ const shape=city.bounds?new T.IcosahedronGeometry(1,0):new T.DodecahedronGeometry(1,0);
+ const material=new T.MeshLambertMaterial({flatShading:true});
+ for(const rows of city.bounds?districts(trees,0):[trees]){
+  const mesh=new T.InstancedMesh(shape,material,rows.length);
+  rows.forEach(([x,z,r],i)=>{
     mesh.setMatrixAt(i,matrix.makeScale(r,r*1.38,r).setPosition(x,r*1.25,z));
     mesh.setColorAt(i,rgb.set(leaves[i%4]).multiplyScalar(.62))
- });
- scene.add(mesh)
+  });
+  scene.add(mesh)
+ }
 }
-export function cameraSystem(canvas,city,net){
+export function cameraSystem(canvas,city,net,invalidate){
  const sunState={value:new T.Vector4(-1,1,1,0)},sun=new T.DirectionalLight(0xe4f6ff,2.1);
  const sky=new T.HemisphereLight(0xefefff,0x8097bb,2.2),tint=new T.Color();
  let skyLevel=0;
@@ -196,7 +162,7 @@ export function cameraSystem(canvas,city,net){
  const span=city.bounds?Math.max(east-west,south-north)+4900:size;
  const maxDist=city.bounds?235000:17500;
  const camera=new T.PerspectiveCamera(39,1,1,city.bounds?360000:36000),scene=new T.Scene();
- let renderer,ctx,drawFleet,drawDetail,buildingFocus,terrainMesh,w=0,h=0,scaleH=1;
+ let tiles,ready,renderer,ctx,drawFleet,drawDetail,buildingFocus,terrainMesh,w=0,h=0,scaleH=1;
  const mat=new T.Matrix4();
  const state={x:0,z:0,dist:4650,tilt:43,yaw:0,ox:0,oy:0,panX:0,panY:0};
  let target={...state};
@@ -206,7 +172,14 @@ export function cameraSystem(canvas,city,net){
   renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:false});
   scene.background=new T.Color('#102037');
   scene.fog=new T.FogExp2('#10223b',.000054);
-  const map=new T.CanvasTexture(terrainMap(city,Math.min(4096,renderer.capabilities.maxTextureSize),cx,cz,span));
+  tiles=terrainRenderer(city);
+  const baseCanvas=document.createElement('canvas'),map=new T.CanvasTexture(baseCanvas);
+  ready=new Promise(resolve=>{
+   tiles.paint(baseCanvas,Math.min(4096,renderer.capabilities.maxTextureSize),cx,cz,span,()=>{
+    map.needsUpdate=true;resolve();
+    if(tiles.async)invalidate?.()
+   })
+  });
   map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());map.colorSpace=T.SRGBColorSpace;
   terrainMesh=new T.Mesh(new T.PlaneGeometry(span,span),new T.MeshBasicMaterial({map}));
   terrainMesh.position.set(cx,0,cz);terrainMesh.rotation.x=-PI/2;scene.add(terrainMesh);
@@ -217,18 +190,18 @@ export function cameraSystem(canvas,city,net){
    base.position.set(x+width/2,-1,z+height/2);base.rotation.x=-PI/2;base.renderOrder=-2;scene.add(base)
   }
   buildingFocus={value:new T.Vector3()};
-  // The regional files are sorted by locality, so remote blocks can be culled together.
-  const batch=city.bounds?1600:Math.max(1,city.b.length);
-  for(let i=0;i<city.b.length;i+=batch)blocks({b:city.b.slice(i,i+batch)},scene,sunState,buildingFocus);
-  const close=detailTile(city,scene),mid=city.bounds?detailTile(city,scene,5550):null;
+  let walls;
+  for(const b of city.bounds?districts(city.b,1):[city.b])walls=blocks({b},scene,sunState,buildingFocus,walls);
+  const close=detailTile(scene,tiles,invalidate),mid=city.bounds?detailTile(scene,tiles,invalidate,5550):null;
   drawDetail=s=>{mid?.(s);close(s)};
   scene.add(sky,sun);
-  vegetation(city,scene,+net.day.slice(4,6));insertLandmarks(city.models,scene);drawFleet=net.regional?{render(){}}:streetScene(scene,net)
+  vegetation(city,scene,+net.day.slice(4,6));insertLandmarks(city.models,scene);drawFleet=net.regional?{render(){}}:streetScene(scene,net,inView)
  }catch(err){
-  if(renderer)throw err;
+  if(renderer){tiles?.dispose();throw err}
+  city.terrainImage?.close();
   ctx=canvas.getContext('2d',{alpha:false});
   if(!ctx)throw err;
-  city.b.sort((a,b)=>a[2]-b[2]);drawFleet=net.regional?{render(){}}:streetScene(scene,net)
+  city.b.sort((a,b)=>a[2]-b[2]);drawFleet=net.regional?{render(){}}:streetScene(scene,net,inView)
  }
  function resize(width,height){
   w=width;h=height;
@@ -254,6 +227,10 @@ export function cameraSystem(canvas,city,net){
    const e=mat.elements,q=e[3]*x+e[7]*y+e[11]*z+e[15];
    if(q<1)return {x:-10000,y:-10000,s:0};
    return {x:w*.5*(1+(e[0]*x+e[4]*y+e[8]*z+e[12])/q),y:h*.5*(1-(e[1]*x+e[5]*y+e[9]*z+e[13])/q),s:scaleH/q}
+ }
+ function inView(p,r){
+  const {x,y,s}=project(p.x,p.z),pad=32+r*s;
+  return s>0&&x>=-pad&&x<=w+pad&&y>=-pad&&y<=h+pad
  }
  function groundAt(x,y){
   const dir=new T.Vector3(x/w*2-1,1-y/h*2,.5).unproject(camera).sub(camera.position);
@@ -393,9 +370,10 @@ export function cameraSystem(canvas,city,net){
    software(context,scene,project,camera,skyLevel)
  }
  function dispose(){
+  tiles?.dispose();
   window.removeEventListener('maplighting',illuminate);
-  scene.traverse(o=>{o.geometry?.dispose();for(const m of [o.material].flat())if(m){m.map?.dispose();m.dispose?.()}});
+  scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();for(const m of [o.material].flat())if(m){m.map?.dispose();m.dispose?.()}});
   renderer?.dispose()
  }
- return {dispose,light,streetLayer,network(n){drawFleet?.network(n)},resize,update,project,groundAt,state,target,hold,move,shift,zoom,render,animate,three:!!renderer,get ppm(){return scaleH/state.dist}}
+ return {ready,dispose,light,streetLayer,network(n){drawFleet?.network(n)},resize,update,project,groundAt,state,target,hold,move,shift,zoom,render,animate,three:!!renderer,get ppm(){return scaleH/state.dist}}
 }

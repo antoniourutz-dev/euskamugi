@@ -43,5 +43,16 @@ export async function sceneData(c,graph=false){
  const name=c==='vg'?(graph?'streets':'city'):(graph?'walk-':'model-')+c;
  const r=await fetch('/data/'+name+(binary?'.bin':'.json'));
  if(!r.ok)throw Error('Plano no disponible');
- return binary?(graph?graph27:model27)(await r.arrayBuffer()):r.json()
+ if(!binary)return r.json();
+ const buffer=await r.arrayBuffer();
+ return graph?graph27(buffer):{...model27(buffer),buffer}
+}
+
+// Shared by the map renderer and the terrain worker. The binary coordinates are absolute.
+export function localGeometry(city,origin){
+ if(city.shore)city.a.unshift(...city.shore);
+ for(const k of ['b','r','a'])for(const p of city[k]){
+  for(let i=1;i<p.length;i+=2){p[i]-=origin.x;p[i+1]-=origin.z}
+ }
+ return city
 }

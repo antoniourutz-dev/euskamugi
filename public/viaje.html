@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1522">
-<title>Puerta a puerta · Gasteiz 3D 3.0</title>
+<title>Puerta a puerta · Gasteiz 3D 3.1</title>
 <link rel="icon" href="/brand.svg">
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <link rel="apple-touch-icon" href="/icon-180.png">
@@ -16,9 +16,10 @@
 <link rel="stylesheet" href="/pwa.css"><link rel="stylesheet" href="/journey.css"><link rel="stylesheet" href="/viaje.css"><link rel="stylesheet" href="/mobility28.css"><link rel="stylesheet" href="/map29.css"><link rel="stylesheet" href="/map-position.css">
 <link rel="stylesheet" href="/urban.css">
 <script defer src="/pwa.js"></script>
-<link rel="stylesheet" href="/real.css">
 </head>
 <body class="travel">
+<div id="loading" role="status" hidden><img src="/brand.svg" alt="" width="50"><b><strong id="entryCity"></strong> <em>3D</em></b><small id="loadText"></small><span></span><a id="retryLoad" href="/">Reintentar carga</a></div>
+<script src="/startup.js"></script>
 <header class="tnav">
  <a class="wordmark" href="/" aria-label="Volver a Gasteiz 3D"><img src="/brand.svg" alt="" width="34" height="34"><b>Gasteiz <em>3D</em></b></a>
  <nav aria-label="Movilidad"><button id="plannerTab" aria-pressed="true"><span data-icon="directions"></span>Planificador</button><button id="cityTab" aria-pressed="false"><span data-icon="blocks"></span>Ciudades 3D</button><a href="/conexiones.html"><span data-icon="swap"></span>Conexiones</a></nav>
@@ -35,7 +36,6 @@
   <div id="clock"><time id="hour">--:--<small>--</small></time><small id="calendar"></small></div>
  </div>
  <div id="right" class="mapbuttons">
-  <button class="surface smallReal" data-real title="Vista real" aria-label="Vista real">Real</button>
    <button id="sights" class="surface" title="Lugares destacados" aria-label="Lugares destacados en 3D" data-icon="blocks"></button>
   <button id="north" class="surface" title="Orientar al norte" aria-label="Orientar al norte"><span>N</span><svg width="26" height="26" viewBox="0 0 28 28"><path d="M14 1 22 17 14 14 6 17Z" fill="#ff6673"/><path d="m14 27 8-10-8-3-8 3Z" fill="#c6d7e8"/></svg></button>
   <div class="surface zoom" id="zoomSlot"></div>
@@ -126,7 +126,7 @@
    <button data-hub="rail" aria-label="Estación de tren" title="Estación de tren" data-icon="rail"></button>
    <button data-hub="air" aria-label="Aeropuerto" title="Aeropuerto" data-icon="plane"></button>
   </div>
-  <div class="links30"><a id="openTerritory" href="/viaje.html"><span data-icon="swap"></span>Entre ciudades</a><button type="button" data-real><span data-icon="blocks"></span>Vista real</button></div>
+  <a id="openTerritory" href="/viaje.html"><span data-icon="swap"></span>Entre ciudades</a>
   <nav class="cities27" aria-label="Mapas metropolitanos" id="otherCities"></nav>
     <div id="mode28" hidden role="group" aria-label="Contenido del mapa"><button data-mode="transit" aria-pressed="true"><span data-icon="bus"></span>Transporte</button><button data-mode="mobility" aria-pressed="false"><span data-icon="layers"></span>Movilidad <b id="mobCount30" hidden></b></button></div>
     <div id="mobility28" hidden>

@@ -1,3 +1,4 @@
+import './entry.mjs';
 import fs from 'node:fs';
 import {swSource,inApp} from './pwa-build.mjs';
 import {gzipSync} from 'node:zlib';

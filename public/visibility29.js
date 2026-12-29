@@ -1,4 +1,4 @@
-import {lineGroups,setGroup,sharedLines} from './transit-groups.js';
+import {lineGroups,setGroup,sharedLines,mainKeys} from './transit-groups.js';
 import {opName,codes} from './territory.js';
 import {norm} from './regional.js';
 import {esc} from './directory.js';
@@ -9,7 +9,7 @@ export function linePicker(apply){
  dialog.setAttribute('aria-labelledby','which29');
  dialog.innerHTML=`<header><div><h2 id="which29">Líneas visibles</h2><p></p></div><button data-act="cancel" aria-label="Cancelar">×</button></header>
  <input type="search" placeholder="Número, destino u operador" aria-label="Buscar en las líneas" autocomplete="off">
- <div class="picks29"><button data-act="all">Todas</button><button data-act="none">Ninguna</button><button data-act="train">Solo Cercanías</button></div>
+ <div class="picks29"><button data-act="all">Todas</button><button data-act="none">Ninguna</button><button data-act="primary">Principales</button></div>
  <div class="choices29"></div>
  <footer><span aria-live="polite"></span><button data-act="save">Aplicar</button></footer>`;
  document.body.append(dialog);
@@ -21,8 +21,8 @@ export function linePicker(apply){
   button.querySelector('b').textContent=isolated||(!saved?'Todas':(Object.keys(lines).filter(k=>saved.has(k)).length||'Ninguna'))
  }
  function reset(c){
-  city=c;lines={};saved=isolated=null;
-  try{const a=JSON.parse(localStorage.getItem(key()));if(Array.isArray(a))saved=new Set(a)}catch{}
+  city=c;lines={};isolated=null;saved=mainKeys(c)?new Set(mainKeys(c)):null;
+  try{const a=JSON.parse(localStorage.getItem(key()));if(Array.isArray(a))saved=new Set(a);else if(a==='*')saved=null}catch{}
   update()
  }
  function commit(items){
@@ -31,7 +31,7 @@ export function linePicker(apply){
    u.searchParams.delete('lineas');history.replaceState(history.state,'',u)
   }
   saved=items.size===Object.keys(lines).length?null:new Set(items);
-  try{if(saved||city==='vg')localStorage.setItem(key(),JSON.stringify([...items]));else localStorage.removeItem(key())}catch{}
+  try{localStorage.setItem(key(),JSON.stringify(saved||city==='vg'?[...items]:'*'))}catch{}
   update()
  }
  const check=()=>{
@@ -50,7 +50,7 @@ export function linePicker(apply){
  button.onclick=()=>{
   draft=new Set(isolated?[isolated]:Object.keys(lines).filter(k=>!saved||saved.has(k)));
   dialog.querySelector('header p').textContent=codes[city]+' · El planificador sigue buscando en toda la red.';
-  dialog.querySelector('[data-act=train]').hidden=!Object.values(lines).some(l=>l.operator.startsWith('renfe_'));
+  dialog.querySelector('[data-act=primary]').hidden=!mainKeys(city);
   search.value='';render();dialog.showModal()
  };
  search.oninput=render;
@@ -65,10 +65,10 @@ export function linePicker(apply){
   }
   if(only)draft=new Set([only]);
   else if(group)draft=new Set(setGroup(Object.values(lines),()=>false,group,true));
-  else draft=new Set(Object.values(lines).filter(l=>act==='all'||act==='train'&&l.operator.startsWith('renfe_')).map(l=>l.k));
+  else draft=new Set(Object.values(lines).filter(l=>act==='all'||act==='primary'&&mainKeys(city)?.includes(l.k)).map(l=>l.k));
   check()
  };
- return {reset,open:button.onclick,
+ return {reset,open:button.onclick,keys:()=>saved?[...saved]:null,
    set(list){commit(new Set(list))},
    toggle(k){const next=new Set(saved||Object.keys(lines));if(next.has(k))next.delete(k);else next.add(k);commit(next)},
    isolate(k){if(isolated!==k){isolated=k;update()}},load(net){

@@ -1,4 +1,3 @@
-import {bindReality} from './real-launch.js';
 import {atHome,homeView,smallView,viewOffset} from './city-view.js';
 import {locateButton,positionPin,locationPreview} from './map-position.js';
 import {neutral} from './follow-view.js';
@@ -40,7 +39,6 @@ for(let el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.data
 let locationDot,cam,map,net,city,day,scheduled=[],trips=[],fleet=[],allFleet=[],pick=null,follow=false,filter=new Set(primary),extra=[],enabledCount=0;
 let feeds={},idx,now=0,mode='live',auto=false,initial=true,busy=false,playing=true,speed=10,simTime=43200,frameDirty=true,paintDirty=true,lastSecond=-1,occluded=[],keys,tipTimer,counts={},lastPoll=0,failedReason='',retryDay=false;
 window.addEventListener('maplighting',()=>dirty());
-window.addEventListener('mapresume',()=>dirty());
 function dirty(){frameDirty=paintDirty=true}
 function tell(msg){
   $('notice').hidden=false;setText('notice',msg);clearTimeout(tipTimer);tipTimer=setTimeout(()=>$('notice').hidden=true,3500)
@@ -553,13 +551,6 @@ function loop(time){
  }
  if(Date.now()-lastPoll>=30000&&!busy)poll();
  if(cab.active){cab.tick(time);requestAnimationFrame(loop);return}
- // Keep the timetable and positions fresh behind the full-screen pilot, without drawing a second city.
- if(document.documentElement.classList.contains('realityOpen')){
-   if(time-lastPaint>250){
-    updatePositions();lastPaint=time
-   }
-   requestAnimationFrame(loop);return
- }
  keys(dt);
  if(frameDirty){advisor.tick();if(pick?.advisor)renderPanel()}
  const second=now|0;
@@ -612,8 +603,6 @@ async function init(){
  $('layers').hidden=compact();$('expand').hidden=!compact();
  cam.resize(innerWidth,innerHeight);map.resize();home(true);renderLayers();useDay(covered(net,actual.day)?actual.day:net.day);
  now=actual.time;bind();modeUI();
- bindReality(()=>'vg',()=>({sim:mode==='sim',time:hm(now),points:[...mob.items.values()].filter(p=>mob.on.has(p.kind)&&p.kind!=='traffic').map(p=>({...p,choose:()=>place(p.id)})),stops:Object.values(net.stops).filter(s=>s.lines?.some(k=>filter.has(k))),
-  vehicles:fleet.map(v=>({x:v.x,z:v.z,k:lineLabel(v.t.k),dest:v.t.dest,color:colors[v.t.k],gps:!!v.gps,choose:()=>track(v)}))}));
  if(!covered(net,actual.day)||!scheduled.some(t=>t.base<=now&&t.times.at(-1)>=now))simulate(true,!covered(net,actual.day)?'Calendario de referencia':'Fuera de servicio');
  poll();mob.tick();refreshCalendar(actual.day);
  const link=readPlan(location.hash,dir);
@@ -638,4 +627,3 @@ async function init(){
  requestAnimationFrame(t=>{lastFrame=t;loop(t);$('loading').style.opacity=0;setTimeout(()=>$('loading').hidden=true,360)});
 }
 init().catch(e=>{console.error(e);$('loadText').textContent='No se ha podido cargar el mapa. '+e.message;$('loading').classList.add('retry')})
-

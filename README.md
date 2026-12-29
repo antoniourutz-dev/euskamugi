@@ -1,4 +1,4 @@
-# Euskamugi · Gasteiz 3D 3.0
+# Euskamugi · Gasteiz 3D 3.1
 
 Visor de transporte público y movilidad para Vitoria-Gasteiz, Bilbao y Donostia. Node 22 o posterior. Las dependencias del navegador están en `public/lib`, con sus licencias. No hace falta instalar paquetes para usar el visor.
 
@@ -154,4 +154,10 @@ El mapa no necesita descargar el atlas al arrancar. La cabina usa índices espac
 
 El despliegue usa Node.js 24, sin dependencias externas de npm. El comando de vercel.json prepara los recursos estáticos y el service worker en dist. La función api/index.js sirve las rutas autorizadas en edge.js y transmite los ficheros GTFS por streaming. No requiere claves privadas.
 
-En el mapa metropolitano se pueden combinar siete capas con las líneas de transporte. La vista real carga teselas externas al abrirla y requiere conexión. Los pilotos cubren la Virgen Blanca, Abando y Atotxa. Fuente de las escenas de 2026 y de los índices derivados por scripts/index-real.mjs — Eusko Jaurlaritza / Gobierno Vasco. [geoEuskadi](https://www.geo.euskadi.eus/escenas-3d/webgeo00-content/es/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+En el mapa metropolitano se pueden combinar siete capas con las líneas de transporte.
+
+## Inicio del mapa metropolitano
+
+El proceso de compilación genera los paquetes de entrada desde los mismos calendarios que utiliza el planificador. Bilbao muestra las líneas de metro, el tramo común, el tranvía, C1, C2, C3 y los autobuses 77, 56 y 30. Donostia muestra el Topo T0 y T1, C1 y los autobuses 13, 28 y 5. El selector conserva los filtros de cada ciudad. Los enlaces con `lineas=principales`, `lineas=todas` o un grupo concreto se aplican temporalmente.
+
+La geometría y los horarios secundarios se cargan por operador al activar líneas. El planificador sigue consultando toda la red. Los mapas con WebGL2 y OffscreenCanvas preparan la textura de calles en segundo plano. Los navegadores sin estas funciones conservan el modo compatible.

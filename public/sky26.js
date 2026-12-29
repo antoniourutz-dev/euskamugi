@@ -1,3 +1,4 @@
+import {localGeometry} from './geometry27.js';
 import {atHome,homeView,urbanLayout,smallView} from './city-view.js';
 import {positionPin} from './map-position.js';
 import {neutral,frameOffset,orbit} from './follow-view.js';
@@ -16,17 +17,16 @@ import {along,project} from './network.js';
 
 function localModel(city,c,origin){
  const {x:ox,z:oz}=origin;
- if(city.shore)city.a.unshift(...city.shore);
- for(const k of ['b','r','a']){
-  let X=0,Z=0;
-  for(const p of city[k]){
-   if(c!=='vg'&&!city.absolute){
+ if(c!=='vg'&&!city.absolute){
+  for(const k of ['b','r','a']){
+   let X=0,Z=0;
+   for(const p of city[k]){
     X+=p[1];Z+=p[2];p[1]=X;p[2]=Z;
     for(let i=3;i<p.length;i++)p[i]+=p[i-2]
    }
-   for(let i=1;i<p.length;i+=2){p[i]-=ox;p[i+1]-=oz}
   }
  }
+ city.origin={x:ox,z:oz};localGeometry(city,origin);
  if(c==='vg')prepareCity(city);else city.models=[];
  if(areaBoxes[c]){
   const [w,s,e,n]=areaBoxes[c],[x0,z0]=project(w,n),[x1,z1]=project(e,s);
@@ -55,7 +55,7 @@ export function skyView(c,city,select){
  const origin=c==='vg'?{x:0,z:0}:townCentre(c);
  localModel(city,c,origin);
  const ground=document.getElementById('ground'),canvas=document.getElementById('fleetCanvas'),layer=document.getElementById('trackCanvas');
- const cam=cameraSystem(ground,city,{day:local().day,lines:{},stops:{},patterns:[],paths:[]}),ctrl=new AbortController();
+ const cam=cameraSystem(ground,city,{day:local().day,lines:{},stops:{},patterns:[],paths:[]},()=>draw(true)),ctrl=new AbortController();
  const mixed={
   mapLines(){},
   hit(x,y){const place=frame.mobility&&pins?.hit(x,y);return place?{place}:null},
@@ -76,7 +76,7 @@ export function skyView(c,city,select){
  });
  const tourButton=document.getElementById('tour29');
  const tourState=()=>{tourButton.textContent=trip?.playing?'Detener vista previa':'Recorrer en 3D';tourButton.setAttribute('aria-pressed',String(!!trip?.playing))};
- let net,reference,chart,colors={},enabled=new Set(),choice,frame={},W,H,dirty=true,raf,last=0,lightMinute;
+ let net,reference,chart,colors={},enabled=new Set(),choice,frame={},W,H,dirty=true,wasMoving=false,raf,last=0,lightMinute;
  let follow,suspended=false,tracked=[],sample=0,visibleKey='',frameTime=0;
  function network(source){
   net=regionNet(source,origin);
@@ -96,12 +96,10 @@ export function skyView(c,city,select){
    major:city.labels.slice(0,townPoints(c).length),type:k=>net.lines[k].mode,lineLabel:k=>k,priority:s=>s.lines.some(coreLine)?20:40});
   reference=source;chart.resize();dirty=true
  }
- window.addEventListener('mapresume',()=>draw(true),{signal:ctrl.signal});
  function render(t){
   raf=0;
-  if(document.documentElement.classList.contains('realityOpen'))return;
   if(!W||!H)return;
-  const dt=Math.min(.18,(t-last)/1000);last=t;
+  const dt=Math.min(.05,(t-last)/1000);last=t;
   const age=Math.max(0,Math.min(4.5,(t-sample)*.001));
   for(const v of tracked){
    v.d=v.raw.d+(v.raw.simulated?Math.min(age,1):age)*v.raw.speed;
@@ -110,13 +108,14 @@ export function skyView(c,city,select){
    if(v.raw.uid===follow&&!suspended)cam.move({x:v.x,z:v.z})
   }
   if(frame.journey&&trip?.playing&&trip.step(dt))center();
-  const moving=cam.animate(dt,!!follow&&!suspended),change=dirty||moving;
+  const moving=cam.animate(dt,!!follow&&!suspended),change=dirty||moving||wasMoving;
+  wasMoving=moving;
   const close=cam.state.dist<2050;
   if(change||close)cam.render(tracked,colors,change,!!follow&&!suspended,enabled,null);
   if(frame.journey){
    trip.paint(frame.vehicles,W,H)
   }else if(chart&&frame.net){
-   if(change)chart.paint(enabled,choice);
+   if(change)chart.paint(enabled,choice,moving);
    chart.draw(tracked,layout.clips)
   }else{
    canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
@@ -132,7 +131,7 @@ export function skyView(c,city,select){
  }
  function loop(t){
   const hz=trip?.playing||follow||cam.state.dist<950?30:cam.state.dist<2600?15:7;
-  if(!dirty&&Math.abs(cam.target.ox-cam.state.ox)<.1&&Math.abs(cam.target.oy-cam.state.oy)<.1&&Math.abs(cam.target.dist-cam.state.dist)<.1&&Math.abs(cam.target.yaw-cam.state.yaw)<.02&&Math.abs(cam.target.x-cam.state.x)+Math.abs(cam.target.z-cam.state.z)<2&&t-frameTime<1000/hz-1){
+  if(!dirty&&!wasMoving&&t-frameTime<1000/hz-1){
    raf=requestAnimationFrame(loop);return
   }
   render(t)
@@ -185,7 +184,10 @@ export function skyView(c,city,select){
  listen('wheel',e=>{
   e.preventDefault();
   if(e.shiftKey)cam.move({tilt:cam.target.tilt+e.deltaY*.08});
-  else cam.zoom(Math.exp(Math.sign(e.deltaY)*.18),tracking()?undefined:e.offsetX,e.offsetY);
+  else{
+   const delta=e.deltaY*(e.deltaMode===1?.04:e.deltaMode===2?.35:.0017);
+   cam.zoom(Math.exp(Math.max(-.35,Math.min(.35,delta))),tracking()?undefined:e.offsetX,e.offsetY)
+  }
   draw()
  });
  mapGestures(canvas,cam,{
@@ -216,7 +218,7 @@ export function skyView(c,city,select){
   }
  });
  function showLeg(l){trip.choose(l);tourState();fit(l.points)}
- return {resize,layout:relayout,focus,zoom,center,fit,leg:showLeg,
+ return {ready:cam.ready,resize,layout:relayout,focus,zoom,center,fit,leg:showLeg,
   locate(p){
    if(!p)return false;
    const {x,z}=relative(p),[w,n,e,s]=city.travelBounds||[-7160,-4840,5700,5900];

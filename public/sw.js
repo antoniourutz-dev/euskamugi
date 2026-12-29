@@ -6,11 +6,13 @@ function key(request){
  const path=u.pathname==='/'?'/index.html':u.pathname;
  if(paths.has(path))return path
 }
+// Larger optional timetables and street indexes are cached when first requested.
+const optional=path=>/^\/data\/(?:area-|walk-|search-|streets\.|cab22)/.test(path);
 async function prepare(){
- const cache=await caches.open(id),queue=[...paths];
+ const cache=await caches.open(id),queue=[...paths].filter(path=>!optional(path));
  async function fill(){
   while(queue.length){
-   const path=queue.shift(),r=await fetch(path,{credentials:'same-origin',cache:'no-cache'});
+   const path=queue.shift(),r=await fetch(path,{credentials:'same-origin',priority:'low',cache:'default'});
    const mime=r.headers.get('content-type')||'';
    if(r.status!==200||r.redirected||mime.includes('text/html')!==path.endsWith('.html'))throw Error('Recurso no disponible');
    if(path.endsWith('.html')&&!(await r.clone().text()).includes('href="/manifest.webmanifest"'))throw Error('Acceso requerido');
@@ -29,7 +31,14 @@ self.addEventListener('fetch',e=>{
  if(!path)return;
  e.respondWith((async()=>{
   // Always honor login redirects and HTTP errors when connected.
-  try{return await fetch(e.request)}
+  try{
+   const r=await fetch(e.request);
+   if(optional(path)&&r.status===200&&!r.redirected&&!r.headers.get('content-type')?.includes('text/html')){
+    const copy=r.clone();
+    caches.open(id).then(cache=>cache.put(path,copy)).catch(()=>{})
+   }
+   return r
+  }
   catch(error){
    const r=await (await caches.open(id)).match(path);
    if(r)return r;
@@ -37,4 +46,3 @@ self.addEventListener('fetch',e=>{
   }
  })())
 });
-

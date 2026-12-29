@@ -20,15 +20,20 @@ const touch=()=>innerWidth<761||innerHeight<511;
 function blocked(x,y,w,h,boxes){
  return boxes.some(([a,b,c,d])=>x<=a+c&&x+w>=a&&y<=b+d&&y+h>=b)
 }
-function offsetRoute(ctx,path,cam,shift){
- const pts=path.map(p=>cam.project(p[0],p[1],1));
+function offsetRoute(path,cam,shift,fast,w,h){
+ const pts=[];
+ for(let i=0;i<path.length;i++){
+  const p=cam.project(path[i][0],path[i][1],1),a=pts.at(-1);
+  if(fast&&a&&i<path.length-1&&p.s&&a.s&&Math.abs(a.x-p.x)+Math.abs(a.y-p.y)<2)continue;
+  pts.push(p)
+ }
  const line=new Path2D(),arrows=[];let traveled=0;
  for(let i=0;i<pts.length;i++){
    const p=pts[i],a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];
    let dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
    let off=shift*Math.max(0,Math.min(1,(1.9-p.s)*.75));
    const x=p.x-off*dy/len,y=p.y+off*dx/len;
-   if(!i||a.s===0||!p.s)line.moveTo(x,y);
+   if(!i||a.s===0||!p.s||a.x<-16&&p.x<-16||a.x>w+16&&p.x>w+16||a.y<-16&&p.y<-16||a.y>h+16&&p.y>h+16)line.moveTo(x,y);
    else {
     line.lineTo(x,y);
     traveled+=Math.hypot(p.x-a.x,p.y-a.y);
@@ -58,7 +63,7 @@ export function cartography(cam,city,net,mob,custom=null){
     (lines[t.k]??=new Set()).add(t.pi);
   }
  }
- function paint(filter,selection){
+ function paint(filter,selection,fast=false){
   selected=selection;enabled=filter;visible=new Set([...filter].filter(k=>net.lines[k]));
   const zoom=cam.ppm,detail=zoom>1.5,compact=touch(),focus=selected?.k;
   const lw=detail?Math.min(4,zoom*1.35):compact?2.45:3.3;
@@ -81,13 +86,13 @@ export function cartography(cam,city,net,mob,custom=null){
       const p=net.paths[id];
       if(custom&&custom.skip(id,p,cam,w,h))continue;
       const side=custom&&shift?(p[0][0]<p.at(-1)[0]?1:-1)*(k==='L1'?1:-1):1;
-      const {line,arrows}=offsetRoute(ctx,p,cam,shift*side);
+      const {line,arrows}=offsetRoute(p,cam,shift*side,fast,w,h);
       const alpha=custom&&order.length>12&&!main&&k!==focus?(focus?.18:.44):focus&&focus!==k?.29:!main&&focus!==k&&order.length>5?.62:1;
       const weight=(main||k===focus?lw:lw*.8)*(k===focus?1.18:1);
       routes.push({line,alpha,weight,c:colors[k],arrows:!tram&&(k===focus||k==='A'||k==='B')&&id===activePaths[0]?arrows:[]});
     }
   }
-  for(const pass of [0,1,2,3]){
+  for(const pass of fast?[0,3]:[0,1,2,3]){
     for(const {line,alpha,weight,c} of routes){
       ctx.strokeStyle=pass===0?'#020f20':c;
       ctx.globalAlpha=alpha*(detail?[.25,.04,.06,.36]:[.68,.11,.21,1])[pass];
@@ -95,7 +100,7 @@ export function cartography(cam,city,net,mob,custom=null){
       ctx.stroke(line)
     }
   }
-  if(zoom>.23&&zoom<3.6){
+  if(!fast&&zoom>.23&&zoom<3.6){
     for(const {arrows,alpha,c} of routes){
      ctx.globalAlpha=alpha*.94;
      for(const [x,y,a] of arrows){

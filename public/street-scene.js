@@ -34,7 +34,7 @@ export function platforms(net){
  }
  return [...placements.values()]
 }
-export function streetScene(scene,net){
+export function streetScene(scene,net,inView=()=>true){
  let stations=platforms(net),base,si,co,factor=1,night=0;
  const round=new T.CylinderGeometry(.5,.5,1,16).rotateZ(Math.PI/2);
  const batches=[];
@@ -191,7 +191,7 @@ export function streetScene(scene,net){
   const dist=p=>Math.hypot(p.x-state.x,p.z-state.z);
   const close=state.dist<680;
   if(state.dist<2000&&!itinerary){
-    for(const v of fleet)if(dist(v)<state.dist*2.7+48){
+    for(const v of fleet)if(dist(v)<state.dist*2.7+48&&inView(v,65)){
      const detail=close&&dist(v)<700;
      for(const p of sections(v))vehicle(v,p,colors[v.t.k],detail)
     }
@@ -199,7 +199,7 @@ export function streetScene(scene,net){
   if(state.dist<1500){
    const rideStops=itinerary?.legs.filter(l=>l.kind==='ride').flatMap(l=>[l.board,l.alight]);
    for(const s of stations){
-    if(dist(s)>state.dist*2.2+40||rideStops&&!rideStops.includes(s.id))continue;
+    if(dist(s)>state.dist*2.2+40||!inView(s,16)||rideStops&&!rideStops.includes(s.id))continue;
     const k=s.lines.find(k=>enabled.has(k))||s.lines[0];
     if(rideStops||enabled.has(k))shelter(s,k,colors[k],close&&dist(s)<340)
    }

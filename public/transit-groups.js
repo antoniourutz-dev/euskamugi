@@ -36,10 +36,18 @@ export function interleave(buckets){
  return result
 }
 
+// Primary rail corridors plus the busiest urban buses (Bilbobus and Dbus).
+const principal={
+ bi:['L1','L2','L1/L2','L3','TR','C1','C2','C3','77','56','30'],
+ ss:['T0','T1','C1','13','28','5']
+};
+export const mainKeys=city=>principal[city];
+
 // Shared map presets are temporary until the visitor explicitly changes their selection.
 export function sharedLines(city,params,lines){
  const preset=params.get('lineas');
  if(params.get('ciudad')!==city||!preset)return;
+ if(preset==='principales')return mainKeys(city)?.filter(k=>lines[k]);
  if(preset==='todas')return Object.keys(lines);
  const group=lineGroups(Object.values(lines)).find(g=>g.id===preset);
  return group?.items.map(l=>l.k)

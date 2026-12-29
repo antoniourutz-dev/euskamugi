@@ -76,7 +76,7 @@ export function urbanShell({fold,edit,map,select,openLayer,showFleet}){
    $('otherCities').innerHTML=['vg','bi','ss'].filter(k=>k!==c).map(k=>'<a href="'+cityUrl(k)+'">'+icon('blocks',16)+codes[k]+' 3D</a>').join('');
    $('scr').scrollTop=0
   }else{
-   document.title='Puerta a puerta · Gasteiz 3D 3.0';
+   document.title='Puerta a puerta · Gasteiz 3D 3.1';
    $('cities29').append($('light29'),$('findMe'));
    $('tools').prepend($('dim'),$('viewAll'),$('in'),$('out'))
   }

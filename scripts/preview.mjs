@@ -1,3 +1,4 @@
+import './entry.mjs';
 import {createServer} from 'node:http';
 import fs from 'node:fs';
 import {swSource} from './pwa-build.mjs';

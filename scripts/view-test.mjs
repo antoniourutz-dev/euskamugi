@@ -206,12 +206,7 @@ test('El seguimiento conserva su posición en simulación rápida y al mostrar u
 });
 
 import {readFileSync} from 'node:fs';
-import {gzipSync} from 'node:zlib';
 import {lineGroups,setGroup,groupKey,interleave} from '../public/transit-groups.js';
-import {sites,service} from '../public/real-places.js';
-import {chooseTiles,readGLB,decodeSplats,stride} from '../public/real-data.js';
-import {depthOrder} from '../public/real-splat.js';
-
 test('Metro incluye L3 y se combina con tranvía, Cercanías y autobuses',()=>{
  const lines=[['L2','metro_bilbao'],['L3','euskotren'],['L1','metro_bilbao'],['TR','euskotren'],['C1','renfe_bi'],['56','bilbobus','bus'],['A1','bizkaibus','bus']].map(([k,operator,mode='rail'])=>({k,operator,mode}));
  const groups=lineGroups(lines);
@@ -229,57 +224,11 @@ test('Las capas con menos puntos mantienen su turno junto a las más densas',()=
  assert.deepEqual(interleave([['P1','P2','P3'],[],['T1'],['C1','C2']]),['P1','T1','C1','P2','C2','P3']);
  assert.deepEqual(interleave([]),[])
 });
-test('Los tres pilotos cubren el punto de entrada en cada nivel y usan teselas del proveedor',()=>{
- for(const [city,site] of Object.entries(sites)){
-  const data=JSON.parse(readFileSync('public/data/real-'+city+'.json'));
-  for(const kind of ['mesh','splat']){
-   const base=service(city,kind==='splat');
-   assert.ok(base.startsWith('https://'));
-   for(const t of data[kind]){
-    assert.equal(t.length,18);
-    assert.ok(t.slice(6).every(Number.isFinite));
-    const u=new URL(t[5],base);
-    assert.ok(u.href.startsWith(base)&&u.pathname.endsWith('.glb'))
-   }
-   for(const lv of kind==='mesh'?[2,3,4]:[0,1,2]){
-    const x=site.x||0,z=site.z||0;
-    const near=chooseTiles(data[kind],lv,x,z,135,11);
-    assert.ok(near.length&&near.length<=11);
-    assert.ok(near.every(t=>t[0]===lv));
-    assert.ok(near.some(t=>Math.abs(t[1]-x)<=t[3]+5&&Math.abs(t[2]-z)<=t[4]+5),city+' '+kind+' '+lv);
-    assert.deepEqual(chooseTiles(data[kind],lv,80000,0,45,11),[])
-   }
-  }
- }
-});
-test('SPZ v3 conserva las coordenadas con signo, la covarianza y la opacidad',()=>{
- assert.throws(()=>readGLB(new ArrayBuffer(16)),/GLB/);
- const b=Buffer.alloc(36);
- b.writeUInt32LE(0x5053474e,0);b.writeUInt32LE(3,4);b.writeUInt32LE(1,8);b[13]=12;
- b.writeIntLE(-8192,16,3);b.writeIntLE(4096,19,3);b.writeIntLE(16384,22,3);
- b[25]=255;b.fill(128,26,29);b.fill(160,29,32);b[35]=0xc0;
- const glb={primitive:{attributes:{POSITION:0},extensions:{KHR_gaussian_splatting:{extensions:{KHR_gaussian_splatting_compression_spz_2:{bufferView:0}}}}},
-  doc:{accessors:[{count:1}]},bytes:()=>gzipSync(b)};
- const t=[0,0,0,0,0,'',1,0,0,0,1,0,0,0,1,10,20,30];
- const {points}=decodeSplats(glb,t);
- assert.equal(points.length,stride);
- assert.deepEqual([...points.slice(0,9)],[8,21,34,1,0,0,1,0,1]);
- assert.equal(points[12],1);
- glb.doc.accessors[0].count=500000;
- assert.throws(()=>decodeSplats(glb,t),/SPZ/)
-});
-test('Se ordenan las gaussianas de atrás hacia delante con cada orientación',()=>{
- const src=new Float32Array(4*stride),out=src.slice();
- [-21,-38,-2,-21].forEach((z,i)=>{src[i*stride]=i;src[i*stride+2]=z});
- for(const sign of [1,-1]){
-  depthOrder(src,out,[0,0,sign],new Uint16Array(4),new Uint32Array(4096));
-  assert.deepEqual([0,1,2,3].map(i=>out[i*stride]),sign===1?[1,0,3,2]:[2,0,3,1])
- }
-});
-test('La PWA conserva los módulos e índices y excluye las capturas externas',()=>{
+test('La PWA conserva los mapas ligeros y excluye la vista fotográfica',()=>{
  const source=swSource();
- for(const path of ['real-launch.js','real-view.js','real-splat.js','transit-groups.js','lib/three.webgpu.min.js','data/real-vg.json','data/real-bi.json','data/real-ss.json'])assert.ok(source.includes('"/'+path+'"'),path);
- assert.ok(!source.includes('.glb'))
+ for(const path of ['city.js','sky26.js','transit-groups.js','data/model-bi.bin','data/model-ss.bin'])assert.ok(source.includes('"/'+path+'"'),path);
+ assert.doesNotMatch(source,/three\.webgpu|real-(?:launch|view|places|splat|data|bi|ss|vg)|real\.css/);
+ for(const page of ['index','viaje'])assert.doesNotMatch(readFileSync('public/'+page+'.html','utf8'),/data-real|Vista real/)
 });
 
 import {layerSelection} from '../public/layers28.js';

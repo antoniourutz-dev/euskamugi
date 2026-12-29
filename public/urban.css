@@ -168,3 +168,6 @@ body.urbanMode{padding:0}
 .urbanMode #linkedLines30[data-off=true]{background:#362e28;color:#ffdf9a}
 .urbanMode #linkedLines30:hover{background:#23435b}
 #linkedLines30:focus-visible{outline:2px solid white;outline-offset:1px}
+
+.travel #loading{position:fixed;z-index:2000}
+#entryCity{font-weight:inherit}

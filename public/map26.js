@@ -155,7 +155,7 @@ export function chart({select,pick,goCity}){
   trip=null;$('chart').classList.remove('isTrip');$('tour29').hidden=true;
   frame=data;
   if(scene){scene.paint(data);return}
-  if(!c)return;
+  if(!c||!$('sky').hidden)return;
   if(reset){
    stopDots();route.clearLayers();
    for(const k of data.enabled||[]){
@@ -206,9 +206,13 @@ export function chart({select,pick,goCity}){
    const [module,city,bg]=await Promise.all([import('./sky26.js'),sceneData(c),landscape(c,townCentre(c))]);
    city.backdrop=bg;
    if(n!==requested)return;
+   if(city.buffer&&bg&&window.OffscreenCanvas&&window.createImageBitmap){
+    try{city.terrainImage=await createImageBitmap(bg.map)}catch{}
+    if(n!==requested){city.terrainImage?.close();return}
+   }
    scene=module.skyView(c,city,select,tint);
    if(here)scene.locate(here);
-   scene.paint(frame)
+   scene.paint(frame);await scene.ready
   }catch(e){if(n===requested){await mode(c,false);return e}}
  }
  function center(){

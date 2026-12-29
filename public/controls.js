@@ -19,6 +19,7 @@ export function controls(cam,map,{pick,reset,dirty,tracking,recenter,describe,cl
    game=value;
    $('pilot').setAttribute('aria-pressed',String(game));
    $('pilotText').textContent=game?'Salir del vuelo':'Vuelo libre';
+   $('pilot').setAttribute('aria-label',$('pilotText').textContent);
    $('touchFly').hidden=!game;
    if(game){close(false);cam.move({dist:Math.min(cam.target.dist,1100),tilt:64});nav.focus({preventScroll:true});tell('W A S D para volar · Q / E para girar · R / F para subir o bajar')}
    else pressed.clear();

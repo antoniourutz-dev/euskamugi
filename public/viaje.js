@@ -1,5 +1,4 @@
-import {bindReality} from './real-launch.js';
-import {lineGroups,setGroup} from './transit-groups.js';
+import {lineGroups,setGroup,mainKeys} from './transit-groups.js';
 import {urbanShell} from './urban-shell.js';
 import {cityClock} from './urban-clock.js';
 import {smallView,vitoriaUrl} from './city-view.js';
@@ -82,6 +81,7 @@ function switchMode(next){
  $('scr').scrollTop=0;fold(mode==='urban'&&smallView());buttons();note('')
 }
 function edit(){
+ window.cityEntry.finish(entryTicket);loadNames();
  request++;busy=false;loading(false);switchMode('form');
  map.mode(null,false);map.overview(endpoints.origin,endpoints.target);
  updateHome();$('sources26').innerHTML='';message('');endSearch()
@@ -160,7 +160,10 @@ for(const field of ['origin','target']){
  }
 }
 const data=async k=>{const r=await fetch('/data/'+k+'.json');if(!r.ok)throw Error();return r.json()};
+let namesStarted=false;
 async function loadNames(){
+ if(namesStarted)return;
+ namesStarted=true;
  const ready=()=>{if(!$('suggestions').hidden&&document.activeElement===$(current))search()};
  const results=await Promise.allSettled([
   data('stations26').then(j=>{address.stationList(j);ready()}),
@@ -317,7 +320,12 @@ let auto2d=false,net=null,tab='lines',solo=null,variant=null,zone=null,page=50,o
 function applyLines(){
  clearSelection();solo=variant=zone=null;operator='';$('zone27').value='';$('line').value='';
  tabView('lines');drawFleet(true);
+ fitSelection()
+}
+function fitSelection(){
  const list=drawn?.lines;
+ fitPending=list?.some(l=>!l.paths.length);
+ if(fitPending)return;
  if(list?.length===1)map.fit(net.paths[list[0].paths[0]]);
  else if(list?.length&&list.length<=5&&list.every(l=>l.operator.startsWith('renfe_')))map.fit(list.flatMap(l=>net.paths[l.paths[0]]))
 }
@@ -369,13 +377,11 @@ function rows27(items,title,more=true){
  }).join('');
  return (title?`<h3>${esc(title)} · ${items.length}</h3>`:'')+content+(more&&page<items.length?'<button class="minor26" data-more>Mostrar más</button>':'')
 }
-const mainKeys=()=>active==='bi'?['L1','L2','L3','TR','C1','C2','C3','C4','C5']:['C1','T0','T1','5','13','28','21'];
 const expandedGroups=new Set();
 function lineCards(lines,q,filter){
  const list=q||operator?lines:Object.values(net.lines).filter(l=>!zone||lines.some(r=>r.k===l.k));
  const row=l=>'<div class="route" style="--c:'+l.color+'"><button class="lineName" data-code="'+esc(l.k)+'" aria-label="Ver '+esc(l.k+' · '+l.name)+'"><span class="pic">'+icon(l.mode,21)+'</span><span><b>'+esc(l.k)+'</b><small>'+esc(l.name||opName[l.operator])+'</small></span></button><button class="toggle" role="switch" aria-label="Mostrar '+esc(l.k)+'" aria-checked="'+picker.allows(l.k)+'" data-switch="'+esc(l.k)+'"></button></div>';
- const all=Object.keys(net.lines).every(k=>picker.allows(k));
- const buttons='<div class="lineManage"><button data-set="none">Ninguna</button><button data-set="all">'+(all?'Solo principales':'Mostrar todas')+'</button></div>';
+ const buttons='<div class="lineManage"><button data-set="primary">Principales</button><button data-set="all">Todas</button><button data-set="none">Ninguna</button></div>';
  const sections=lineGroups(list).map(({id,label,ico,items})=>{
   const count=items.filter(l=>picker.allows(l.k)).length;
   const open=!!q||!!operator||expandedGroups.has(id);
@@ -384,7 +390,7 @@ function lineCards(lines,q,filter){
    '<button data-expand="'+id+'" aria-controls="group-'+id+'" aria-expanded="'+open+'">'+icon(ico,18)+'<span>'+title+'</span><small>'+count+'/'+items.length+'</small>'+icon('down',15)+'</button>'+
    '<button data-onlygroup="'+id+'" aria-label="Solo '+title+'">Solo</button>'+
    '<button class="toggle" role="switch" data-group="'+id+'" aria-label="Mostrar '+title+'" aria-checked="'+(count===items.length)+'" data-some="'+(count>0&&count<items.length)+'"></button></div>'+
-   '<div id="group-'+id+'" '+(open?'':'hidden')+'>'+items.map(row).join('')+'</div></section>'
+   '<div id="group-'+id+'" '+(open?'':'hidden')+'>'+(open?items.map(row).join(''):'')+'</div></section>'
  }).join('');
  const more=(!q&&!operator?'<details class="moreLines"><summary>Por operador</summary>'+filter+operators(list,q)+'</details>':'');
  return buttons+(operator||q?filter:'')+sections+more
@@ -442,18 +448,19 @@ $('route27').onchange=e=>{
 function chooseLine(k){
  if(!net?.lines[k])return;
  clearSelection();zone=null;$('zone27').value='';operator='';solo=k;variant=null;
- $('line').value='';tabView('stops');$('scr').scrollTop=0;drawFleet(true);fitLine();if(smallView())fold(true)
+ $('line').value='';tabView('stops');$('scr').scrollTop=0;drawFleet(true);fitPending=!net.lines[k].paths.length;fitLine();if(smallView())fold(true)
 }
 $('route27').onclick=e=>{
  if(e.target.closest('[data-back27]')){clearSelection();solo=variant=null;tabView('lines');drawFleet(true);map.center()}
  else if(e.target.closest('[data-fit27]')){clearSelection();drawFleet(true);fitLine()}
 };
-let drawn=null,shownVehicles=[];
-const realityReady=()=>bindReality(()=>mode==='urban'?active:null,()=>({
- sim:timeView.simulated,time:$('hour').textContent,stops:drawn?.filtered||[],
- points:(urbanLayers.frame()?.points||[]).map(p=>({...p,choose:()=>selectObject(p)})),
- vehicles:shownVehicles.map(v=>({...v,color:net?.lines[v.k]?.color,choose:()=>selectObject(v)}))
-}));
+let drawn=null,shownVehicles=[],lastList,fitPending=false,lastDemand;
+function demand(){
+ const url=new URLSearchParams(location.search);
+ const preset=url.get('ciudad')===active?url.get('lineas'):null;
+ const focus=solo||(!networkReady&&params.get('ciudad')===active&&params.get('linea'));
+ return {keys:picker.keys(),preset,extra:focus&&!picker.allows(focus)?focus:null}
+}
 function drawFleet(reset){
  if(!net||!networkReady){
   show('route27',false);
@@ -461,10 +468,15 @@ function drawFleet(reset){
   return
  }
  picker.isolate(solo);
+ if(reset&&mode==='urban'&&lastDemand!==JSON.stringify(demand())){
+  request++;fitPending=false;refresh(true)
+ }
  const q=norm($('line').value),line=net.lines[solo];
  const pattern=variant!=null?net.patterns[variant]:null;
  if(reset||!drawn){
-  const nearby=stops.filter(p=>p.c===active&&nearZone(p)),nearLines=new Set(nearby.flatMap(p=>p.lines));
+  const nearby=stops.filter(p=>p.c===active&&nearZone(p));
+  if(zone||q)for(const [x,z,name,area,lines] of net.lookup||[])if(nearZone({x,z}))nearby.push({name,area,lines});
+  const nearLines=new Set(nearby.flatMap(p=>p.lines));
   let lines=Object.values(net.lines).filter(l=>(solo||q||picker.allows(l.k))&&(!zone||nearLines.has(l.k))&&(!operator||l.operator===operator)&&(!solo||l.k===solo));
   const stopHit=nearby.filter(p=>match(q,p.name,p.area,p.lines.join(' ')));
   if(q){
@@ -490,6 +502,7 @@ function drawFleet(reset){
   linked.querySelector('b').textContent=off?'Mostrar todas':'Elegir líneas';
   $('linkedCount30').textContent=off?'Líneas apagadas':enabled.length+(enabled.length===1?' línea · ':' líneas · ')+n+(timeView.simulated?' en simulación':' en marcha');
   $('urbanCount').textContent=off?'Líneas apagadas. Activa un grupo o pulsa «Mostrar todas».':timeView.simulated?n+' vehículos simulados · GTFS':n+' en servicio · '+g+' con posición publicada · '+(n-g)+' estimados';
+  if(busy&&enabled.some(k=>!net.lines[k].paths.length))$('urbanCount').textContent='Cargando líneas seleccionadas…';
   selectionList=[];lineHeader();
   let s='';
   if(tab==='lines'){
@@ -517,7 +530,7 @@ function drawFleet(reset){
    }
    s='<div class="timeline27" style="--ink:'+line.color+'">'+rows27(places,pattern?'En orden de paso':'Paradas de la línea')+'</div>'
   }else s=rows27(ss.sort((a,b)=>zone?Math.hypot(a.x-zone.x,a.z-zone.z)-Math.hypot(b.x-zone.x,b.z-zone.z):a.name.localeCompare(b.name,'es')),'Paradas');
-  $('urbanList').innerHTML=s;
+  if(lastList!==s){$('urbanList').innerHTML=s;lastList=s}
   if(selected?.times)selected=stops.find(s=>s.key===selected.key)||{...selected,times:[]}
  }
  if(selected)showSelection()
@@ -596,7 +609,7 @@ $('urbanList').onclick=e=>{
  if(el.dataset.expand){
   const k=el.dataset.expand,box=$('group-'+k);
   if(box.hidden)expandedGroups.add(k);else expandedGroups.delete(k);
-  box.hidden=!box.hidden;el.setAttribute('aria-expanded',String(!box.hidden));return
+  drawFleet(true);$('urbanList').querySelector('[data-expand="'+k+'"]')?.focus({preventScroll:true});return
  }
  const group=el.dataset.onlygroup||el.dataset.group;
  if(group){
@@ -608,10 +621,7 @@ $('urbanList').onclick=e=>{
  if(el.dataset.switch||el.dataset.set){
   if(el.dataset.switch)picker.toggle(el.dataset.switch);
   else if(el.dataset.set==='none')picker.set([]);
-  else{
-   const keys=Object.keys(net.lines);
-   picker.set(keys.every(k=>picker.allows(k))?keys.filter(k=>mainKeys().includes(k)):keys)
-  }
+  else picker.set(el.dataset.set==='primary'?mainKeys(active):Object.keys(net.lines));
   if(selected?.k&&!picker.allows(selected.k))clearSelection();
   const id=el.dataset.switch;drawFleet(true);
   if(id)Array.from($('urbanList').querySelectorAll('[data-switch]')).find(b=>b.dataset.switch===id)?.focus({preventScroll:true});
@@ -621,13 +631,15 @@ $('urbanList').onclick=e=>{
  if(el.hasAttribute('data-more')){page+=50;drawFleet(true);return}
  if(el.hasAttribute('data-urban'))selectObject(selectionList[+el.dataset.urban])
 };
-let viewRequest=0;
+let viewRequest=0,entryTicket;
 async function showCity(){
- const n=++viewRequest;note(d3?'Preparando la ciudad 3D…':'');
+ const n=++viewRequest;note(d3&&$('loading').hidden?'Preparando la ciudad 3D…':'');
  const err=await map.mode(active,d3);
  if(n!==viewRequest||mode!=='urban')return;
  if(err){d3=false;note('Modelo 3D no disponible. Mapa en 2D.')}else note('');
  drawFleet(true);
+ const ticket=entryTicket;
+ requestAnimationFrame(()=>window.cityEntry.finish(ticket));
  if(urbanLayers.current&&!selected){urbanLayers.position();return}
  if(selected)map.focus(selected);else if(solo&&net&&(!d3||isTrain(net.lines[solo]?.operator)))map.fit(fullPoints());else if(solo&&net)map.fit(fullPoints().filter(([x,z])=>town(x,z)===active));else if(zone)map.focus(zone,14.4,2650)
 }
@@ -645,6 +657,7 @@ function openCity(c,startLayer=urbanLayers.kind){
   if(direct)location.replace(path);else location.assign(path);
   return
  }
+ entryTicket=window.cityEntry.open(c);
  urbanLayers.stop();
  if(auto2d){d3=true;auto2d=false}
  cancelPick();endSearch();loading(false);
@@ -656,7 +669,7 @@ function openCity(c,startLayer=urbanLayers.kind){
  $('zone27').innerHTML='<option value="">Explorar municipios</option>'+zoneList().map(p=>'<option>'+esc(p.name)+'</option>').join('');
  $('zone27').value=zone?.name||'';
  stops=[];selected=null;following=null;routeLine=null;
- switchMode('urban');$('line').value='';$('sources26').innerHTML='';showSelection();$('urbanList').innerHTML='';
+ switchMode('urban');$('line').value='';$('sources26').innerHTML='';showSelection();$('urbanList').innerHTML='';lastList=null;fitPending=false;
  $('urbanName').textContent=codes[c];$('urbanCount').textContent='Consultando servicios…';
  map.paint({vehicles:[],stops:[]},true);urbanLayers.open(c,startLayer);if(urbanLayers.kind)fold(false);showCity();refresh(true)
 }
@@ -674,7 +687,8 @@ function refresh(force=false){
  }
  nextCheck=Date.now()+30000;
  if(mode==='urban'){
-  busy=true;worker.postMessage({kind:'town',id:request,c:active,day:local().day,...timeView.options})
+  const wanted=demand();lastDemand=JSON.stringify(wanted);
+  busy=true;worker.postMessage({kind:'town',id:request,c:active,day:local().day,...wanted,...timeView.options})
  }else if(query.day===local().day){
   busy=true;worker.postMessage({...query,kind:'watch',options:result.options})
  }
@@ -687,6 +701,7 @@ function fail(s){
 }
 worker.onmessage=({data:d})=>{
  if(d.id!==request)return;
+ if(d.kind==='reload'){refresh(true);return}
  if(d.kind==='vehicle'){if(selected?.uid===d.line.uid){routeLine=d.line;drawFleet(true)}return}
  if(d.kind==='fleet'&&!d.status){vehicles=d.vehicles;drawFleet(false);return}
  busy=false;loading(false);
@@ -695,10 +710,19 @@ worker.onmessage=({data:d})=>{
  if(d.kind==='fleet'){
   if(!networkReady)nextCheck=Date.now()+5500;
   const first=!networkReady;
-  if(d.net){net=d.net;picker.load(net)}
+  if(d.net){
+   net=d.net;picker.load(net);
+   if(first&&params.get('ciudad')===active&&Object.hasOwn(net.lines,params.get('linea')))solo=params.get('linea');
+   if(variant!=null&&!net.lines[solo]?.variants.includes(variant))variant=null;
+   lastDemand=JSON.stringify(demand())
+  }
   if(!net?.lines[solo])solo=variant=null;
   networkReady=true;vehicles=d.vehicles;stops=d.stops;drawFleet(true);
-  if(first&&params.get('ciudad')===active&&Object.hasOwn(net?.lines||{},params.get('linea')))chooseLine(params.get('linea'));
+  if(first&&solo)chooseLine(solo);
+  else if(fitPending){
+   fitPending=false;
+   if(solo)fitLine();else fitSelection()
+  }
   if(!vehicles.some(v=>!v.remote)&&d.status.some(s=>s.missing))$('urbanCount').textContent='Faltan horarios. Comprueba la conexión o consulta las fuentes.';
   if(following)worker.postMessage({kind:'vehicle',id:request,uid:following});
   return
@@ -723,9 +747,9 @@ function start(){
  try{home=JSON.parse(localStorage.getItem(homeKey));if(!valid(home)||!towns.includes(home.c))home=null}catch{}
  try{q=JSON.parse(sessionStorage.getItem('vg26-input'));sessionStorage.removeItem('vg26-input')}catch{}
  const from=params.get('desde'),to=params.get('hasta'),city=params.get('ciudad');
- buttons();updateHome();loadNames();
+ buttons();updateHome();
  if(towns.includes(city)){openCity(city,params.get('capa'));return}
- map.overview();
+ loadNames();map.overview();
  if(q){
   if(home&&q.b&&!q.a)q.a=home;
   for(const [id,value] of [['when',q.when],['date',q.day],['preference',q.pref]])
@@ -746,5 +770,3 @@ function start(){
  else if(endpoints.origin&&endpoints.target)run()
 }
 start();
-
-realityReady();
