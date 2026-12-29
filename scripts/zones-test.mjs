@@ -9,6 +9,7 @@ import {catalogue} from '../public/address26.js';
 import {gpsPoint,stopIndex} from '../public/zone-data.js';
 import {boardingIndex,boardingPage} from '../public/departures.js';
 import {scheduleIndex} from './zones-build.mjs';
+import {groupStops} from '../public/stops-map.js';
 import {swSource} from './pwa-build.mjs';
 
 const load=id=>JSON.parse(readFileSync('public/data/'+id+'.json'));
@@ -93,7 +94,16 @@ test('El panel de Arrasate lee únicamente tres calendarios, filtra y pagina sin
  assert.ok(first.list.at(-1).at<=second.list[0].at);
  for(const op of operators)assert.ok((await page({op})).list.every(r=>r.op===op));
  assert.equal(files.length,3);
- result=null;await handle({kind:'page',id:39,filters:{}});assert.equal(result,null)
+ result=null;await handle({kind:'page',id:39,filters:{}});assert.equal(result,null);
+ files.length=0;
+ t.mock.method(Date,'now',()=>Date.parse('2026-12-29T12:00:00Z'));
+ await handle({id:41,kind:'board',day,keys});
+ assert.equal(result.kind,'board');
+ assert.ok(files.includes('/api/pesa/trip_updates')&&files.includes('/api/pesa/siri'));
+ assert.ok(!files.some(s=>s.includes('positions')||s.includes('model-')||s.includes('/data/')));
+ assert.ok(result.lines.find(l=>l.line==='pesa/DG05').keys.has('pesa/5706'));
+ await handle({id:41,kind:'page',seq:1,filters:{op:'pesa',from:46000}});
+ assert.ok(result.list.length>0&&result.list.every(r=>r.delay===null&&r.at===r.scheduled))
 });
 test('Índice regional sin duplicados y recursos opcionales de la PWA',()=>{
  const bus=load('area-bizkaibus'),expanded=scheduleIndex(stations,new Map([['bizkaibus',bus]]));
@@ -103,4 +113,14 @@ test('Índice regional sin duplicados y recursos opcionales de la PWA',()=>{
  for(const path of ['/horarios.html','/zone-entry.js','/zones.js','/departures.js','/zones.css'])assert.ok(sw.includes('"'+path+'"'));
  assert.match(sw,/area-\|zone-/);
  assert.ok(!readFileSync('public/horarios.html','utf8').includes('app.js'))
+});
+
+test('El plano agrupa paradas próximas sin perder andenes ni dibujar fuera de la vista',()=>{
+ const stops=[{key:'a',x:38,y:30},{key:'b',x:26,y:40},{key:'c',x:75,y:90},{key:'d',x:-100,y:100}];
+ const groups=groupStops(stops,p=>p,180,120);
+ assert.deepEqual(groups.map(g=>g.stops.map(s=>s.key)),[['a','b'],['c']]);
+ const zoomed=groupStops(stops,p=>({x:p.x*4,y:p.y*4}),360,375);
+ assert.equal(zoomed.length,3);
+ const selected=operatorSet({a:{key:'tbh/115'},b:townCentre('ss')});
+ assert.ok(selected.ops.includes('tbh')&&!selected.ops.includes('tolosaldea'))
 });

@@ -42,6 +42,13 @@
 #zones #zb-mapbox[open]{flex:1 0 200px;display:flex;flex-direction:column}
 #zones #zb-mapbox summary{color:#bde6ff;font-size:.86rem;font-weight:700;padding:4px 0 8px;cursor:pointer}
 #zones #zb-map{width:100%;flex:1;min-height:170px;border-radius:13px;background:#a0b7bc;color:#132438;isolation:isolate}
+#zones .zb-marker{display:grid;place-items:center;filter:drop-shadow(0 1px 2px #09202c44)}
+#zones .zb-marker:not(.group)::after{content:'';display:block;width:12px;height:12px;border:2px solid #07383d;background:#52efca;border-radius:50%}
+#zones .zb-marker.selected:not(.group)::after{width:18px;height:18px;background:#ffbc5f;border-color:#652b0a}
+#zones .zb-marker.group{background:#123d4c;color:white;border:2px solid #85f1d7;border-radius:50%;font:800 12px Manrope,system-ui,sans-serif}
+#zones .zb-marker:focus-visible{outline:3px solid #db5100;outline-offset:1px}
+#zones .zb-shared{display:grid;gap:4px;max-height:105px;overflow:auto}
+#zones .zb-shared button{color:white;font-size:12px;padding:7px;min-height:36px;text-align:left}
 #zones #zb-mapnote{display:block;margin-top:5px}
 #zones #zb-plan{min-height:44px}
 #zones .zb-main{gap:8px;padding-bottom:12px}

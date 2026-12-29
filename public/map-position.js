@@ -20,8 +20,7 @@ export function readPosition(geo){
     try{attempt(false)}catch{fail(err)}
    },{enableHighAccuracy:precise,maximumAge:15000,timeout:precise?8000:4000})
   }
-  try{attempt(true)
-  }catch{fail()}
+  try{attempt(true)}catch{fail()}
  })
 }
 export function locateButton(root,show){

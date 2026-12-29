@@ -1,3 +1,4 @@
+import {stopMarkers} from './stops-map.js';
 import {icon} from './icons.js';
 import {esc} from './directory.js';
 import {town,transport} from './territory.js';
@@ -183,7 +184,8 @@ export function showBoard({point,zone,following=false,error,field='origin',other
   byKey=new Map(near.map(s=>[s.key,s]));
   $('nearby').textContent=near.length+(near.length===1?' parada en':' paradas en');
   $('mapbox').hidden=false;
-  if($('mapbox').open)drawMap();else{observer?.disconnect();map?.remove();map=null;pins=[]}
+  markers=null;
+  if($('mapbox').open)drawMap();else{observer?.disconnect();map?.remove();map=null}
   served=null;lines=[];reselect(place.key);
   control.hidden=!near.length;
   if(!near.length){
@@ -200,18 +202,21 @@ export function showBoard({point,zone,following=false,error,field='origin',other
   const visible=lines.filter(l=>!operator.value||l.op===operator.value);
   line.innerHTML=option('','Todas las líneas')+visible.map(l=>option(l.line,l.label+(operator.value?'':' · '+operatorName(l.op)))).join('');
   if(visible.some(l=>l.line===chosen))line.value=chosen;
-  const op=operator.value||line.value.split('/')[0];
-  const options=near.filter(s=>!op||s.op===op||s.op==='vg'&&['euskotren','tuvisa'].includes(op));
+  const keys=new Set();
+  for(const l of visible)if(!line.value||l.line===line.value)for(const k of l.keys)keys.add(k);
+  const options=operator.value||line.value?near.filter(s=>keys.has(s.key)):near;
+  if(!mapped||mapped.length!==options.length||options.some((s,i)=>s!==mapped[i]))mapped=options;
   stop.innerHTML=option('','Todas las paradas cercanas')+options.map(s=>option(s.key,distance(s.meters)+' · '+s.name+' · '+operatorName(s.op))).join('');
-  if(options.some(s=>s.key===key))stop.value=key
+  if(options.some(s=>s.key===key))stop.value=key;
+  highlight()
  }
  function reset(refresh=true){
   line.value='';operator.value='';stop.value='';towards.value='';$('walk').checked=false;
-  if(refresh){reselect();highlight();page()}
+  if(refresh){reselect();page()}
  }
  $('reset').onclick=()=>reset();
- operator.onchange=()=>{line.value='';reselect();highlight();page()};
- line.onchange=()=>{reselect();highlight();page()};
+ operator.onchange=()=>{line.value='';reselect();page()};
+ line.onchange=()=>{reselect();page()};
  stop.onchange=()=>{highlight();page()};
  $('walk').onchange=()=>page();
  towards.oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>page(),160)};
@@ -306,7 +311,7 @@ export function showBoard({point,zone,following=false,error,field='origin',other
   if(d.from)travel(byKey.get(d.from),'origin');
   if(d.until)travel(byKey.get(d.until),'target',d.at);
   if('tomorrow' in d)chooseDay(dateStep(today(),1));
-  if('clear' in d){reset(false);reselect();highlight();chooseDay(day)}
+  if('clear' in d){reset(false);reselect();chooseDay(day)}
   if('more' in d||'prev' in d){
    limit+=('more' in d?20:-20);page(true);
    $('results').scrollTop=0;
@@ -314,13 +319,9 @@ export function showBoard({point,zone,following=false,error,field='origin',other
   }
   if('retry' in d){if(index)reload();else init()}
  };
- let pins=[];
+ let markers,mapped;
  function highlight(){
-  for(const [key,pin] of pins){
-   const on=key===stop.value;
-   pin.setStyle({color:on?'#562400':'#064446',fillColor:on?'#ffba53':'#47e3bd',radius:on?9:5});
-   if(on)pin.bringToFront()
-  }
+  markers?.(mapped||near,stop.value)
  }
  let drawing=0;
  async function drawMap(){
@@ -329,23 +330,22 @@ export function showBoard({point,zone,following=false,error,field='origin',other
   try{
    await import('./lib/leaflet.js');
    if(token!==drawing||!box.open||!$('mapbox').open)return;
-   map?.remove();observer?.disconnect();pins=[];
+   map?.remove();observer?.disconnect();markers=null;
    const L=window.L;
    map=L.map($('map'),{scrollWheelZoom:false,minZoom:4,maxZoom:18});
    map.attributionControl.setPrefix(false);
    const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,referrerPolicy:'origin',attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(map);
-   $('mapnote').textContent='Toca una parada para ver sus salidas.';
+   $('mapnote').textContent='Toca un grupo para ampliar o una parada para ver sus salidas.';
    tiles.once('tileerror',()=>{$('mapnote').textContent='Falta parte del mapa. Puedes elegir la parada en la lista.'});
    map.fitBounds(L.latLng(ll(place)).toBounds(2*Number($('range').value)),{padding:[5,5],maxZoom:16});
    L.circle(ll(place),{radius:+$('range').value,color:'#1c6085',weight:1,fillOpacity:.05,interactive:false}).addTo(map);
 
    if(place.gps)positionLayer(map,L)(place);
    else L.circleMarker(ll(place),{color:'white',fillColor:'#1669bd',weight:2,fillOpacity:1,radius:7,interactive:false}).addTo(map);
-   for(const s of near){
-    const pin=L.circleMarker(ll(s),{weight:2,fillOpacity:1}).addTo(map).bindTooltip(esc(s.name)+' · '+esc(operatorName(s.op)));
-    pin.on('click',()=>{reset(false);reselect(s.key);highlight();page()});
-    pins.push([s.key,pin])
-   }
+   markers=stopMarkers(map,L,key=>{
+    stop.value=key;
+    highlight();page()
+   },operatorName);
    highlight();observer=new ResizeObserver(()=>map?.invalidateSize());observer.observe($('map'))
   }catch{$('mapnote').textContent='El mapa no está disponible. Puedes consultar la lista de paradas.'}
  }

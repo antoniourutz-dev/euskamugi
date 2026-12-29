@@ -4,7 +4,7 @@ import {norm} from './regional.js';
 import {centres,townCentre,highlights,opName,shortStop,town} from './territory.js';
 import {landmarks} from './directory.js';
 const words=q=>norm(q).split(' ').filter(w=>w&&!/^(de|del|la|los|el|las|calle|kalea|c|av|avda|avenida|hiribidea|pza|plaza|no|numero|n)$/.test(w));
-export const lite=({x,z,key,name,c,sub,ico})=>({x,z,key,name,c,sub,ico});
+export const lite=({x,z,key,name,c,sub,ico,wide})=>({x,z,key,name,c,sub,ico,...(wide?{wide:true}:{})});
 export const valid=p=>p&&Number.isFinite(p.x+p.z)&&typeof p.name==='string'&&(Object.hasOwn(centres,p.c)||typeof p.key==='string');
 export function transferToDoor(a,b,extra={}){
  const to=p=>p&&lite({...p,c:p.c||(!p.key?'vg':null)});

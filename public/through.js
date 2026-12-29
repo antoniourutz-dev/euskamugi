@@ -64,7 +64,8 @@ export function journeyEngine(runs,graphs,flat=false){
   if(lines.has(r.uid))continue;
   lines.set(r.uid,r);
   const areas=new Set(r.stops.map(s=>s.c).filter(Boolean));
-  if(r.inter||areas.size>=2)cross.push(r);
+  // A named stop outside the pedestrian graphs can still be a direct endpoint.
+  if(r.inter||areas.size>=2||r.stops.some(s=>!s.c))cross.push(r);
   if(r.inter)continue;
   for(const c of areas){
    const area=cities[c];if(!area)continue;

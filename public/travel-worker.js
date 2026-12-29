@@ -34,9 +34,10 @@ function cercanias(today){
  }
  return national.job
 }
+const extended=new WeakSet();
 async function program(op,day,useCalendar=false,wide=false){
  let d=programs.get(op);
- if(supports(d,op,day))return d;
+ if(supports(d,op,day)&&(!wide||extended.has(d)))return d;
  const url=base+(op==='vg'?'network':(regional(op)?'regional-':wide?'zone-':'area-')+op)+'.json';
  let stored;
  try{stored=await (await (await caches.open('gasteiz3d-journey-v2')).match(url))?.json()}catch{}
@@ -63,6 +64,7 @@ async function program(op,day,useCalendar=false,wide=false){
  }
  if(!supports(d,op,day))throw Error('Calendario no disponible');
  if(regional(op))d=unpack(d);
+ if(wide)extended.add(d);
  programs.set(op,d);return d
 }
 function requests(ops,needGps){
@@ -141,7 +143,7 @@ export function operatorSet(q){
   if(pair==='ss-vg')ops.add('rail')
  }
  for(const p of [q.a,q.b])if(!p.c&&p.key)ops.add(p.key.split('/')[0]);
- return {cities,ops:[...ops].filter(o=>supported.has(o))}
+ return {cities,ops:[...ops].filter(o=>supported.has(o)||Object.hasOwn(timetableOps,o))}
 }
 // Bound the wait before the first result. Completed requests are picked
 // up during the early second check without re-fetching those feeds.
@@ -218,12 +220,17 @@ async function load(q,withStreet){
  for(const c of graphs.keys())if(!cities.includes(c)||q.kind==='town')graphs.delete(c);
  for(const op of programs.keys())if(!ops.includes(op))programs.delete(op);
  const day=q.day,today=local().day,current=day===today&&!Number.isFinite(q.simulation);
- const paths=current?requests(ops,true):[];
- if(current&&ops.some(commuter))for(const path of ['cercanias/live','cercanias/positions'])void readLive(path);
+ // The board uses stop forecasts and alerts. Vehicle GPS without a time correction
+ // is irrelevant here. SIRI is the delay source for these three bus operators.
+ const boardOnly=q.kind==='board';
+ const paths=current?requests(ops,!boardOnly).filter(p=>!boardOnly||!p.endsWith('/positions')):[];
+ if(current&&boardOnly)for(const op of ['pesa','bilbobus'])if(ops.includes(op))paths.push(op+'/siri');
+ if(current&&!boardOnly&&ops.some(commuter))for(const path of ['cercanias/live','cercanias/positions'])void readLive(path);
  const departures=q.a.c==='vg',boardPath=departures?'interurban/salidas':'interurban/llegadas';
  if(current&&cities.includes('vg')&&q.a.c!==q.b.c)paths.push(boardPath);
  const planning=q.kind==='board'||q.kind==='plan'||q.kind==='watch';
- const results=Promise.allSettled(ops.map(op=>q.entry?townProgram(op,q):program(op,day,planning,q.kind==='board'&&q.full?.includes(op))));
+ const wide=op=>Object.hasOwn(timetableOps,op)||!!(boardOnly?q.full?.includes(op):[q.a,q.b].some(p=>p.wide&&p.key?.startsWith(op+'/')));
+ const results=Promise.allSettled(ops.map(op=>q.entry?townProgram(op,q):program(op,day,planning,wide(op))));
  const work=withStreet?Promise.all(cities.map(loadGraph)):Promise.resolve();
  if(ops.some(regional)&&!atlas)atlas=await json(base+'atlas25.json');
  // Give the schedule and model priority over polling many operators on a slow connection.
@@ -232,7 +239,7 @@ async function load(q,withStreet){
  const rt=Promise.allSettled(paths.map(readLive));
  const [schedule]=await Promise.all([results,work,limit(rt,first?0:kindWait(q))]);
  const now=Date.now()/1000,clock=q.simulation??clockAt(day,local(now)),rows=[],status=[],loc={};
- for(const op of ops)loc[op]=raw[(commuter(op)?'cercanias':op)+'/positions'];
+ for(const op of ops)loc[op]=boardOnly?raw[op+'/siri']:raw[(commuter(op)?'cercanias':op)+'/positions'];
  loc.siri=raw['alavabus/siri'];
  const catalog=[],missing=[];
  const shifts=q.kind==='board'||q.kind==='town'?[-1,0]:[-1,0,...(!q.arrive?[1]:[])];

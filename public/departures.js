@@ -13,7 +13,8 @@ export function boardingIndex(rows,keys){
    const at=r.at[2*i+1];
    if(!(at>=0&&at<86400))continue;
    const line=r.op+'/'+r.k;
-   if(!lines.has(line))lines.set(line,{line,op:r.op,label:r.k});
+   if(!lines.has(line))lines.set(line,{line,op:r.op,label:r.k,keys:new Set()});
+   lines.get(line).keys.add(k);
    served.add(k);
    calls.push({r,i,at,k,line,rank:rank.get(k)})
   }

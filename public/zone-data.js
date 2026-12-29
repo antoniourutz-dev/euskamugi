@@ -18,7 +18,7 @@ export function stopIndex(data,full=[]){
     villages.add(key);places.push({name:village,x,z,c,sub:'Entorno de '+name})
    }
   }
-  return {x,z,c,key:op+'/'+id,name,op,sub:[brand,label].filter(Boolean).join(' · ')}
+  return {x,z,c,key:op+'/'+id,name,op,wide:full.includes(op),sub:[brand,label].filter(Boolean).join(' · ')}
  });
  const rows=[...places,...stops].map(p=>({p,title:norm(p.name),text:norm([p.name,p.alias,p.sub].join(' '))}));
  function search(s){
