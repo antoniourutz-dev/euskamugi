@@ -18,7 +18,7 @@ export function promptPlaces(city,other){
 }
 export function mapPoint(x,z,name,lookup,nearby){
  const c=town(x,z);
- if(!cities.includes(c))return null;
+ if(!c)return null;
  let label=name||nearby?.(c,x,z);
  if(!label){
   let nearest=60;

@@ -2,7 +2,8 @@ import {interleave} from './transit-groups.js';
 import {icon} from './icons.js';
 import {esc} from './directory.js';
 import {project} from './network.js';
-import {townCentre,codes} from './territory.js';
+import {readPosition,locationPreview,openBoard,imprecise} from './map-position.js';
+import {townCentre,codes,town} from './territory.js';
 import {local} from './realtime.js';
 import {forecast,weatherAt,weatherName} from './context.js';
 import {operatorLive,updateRow,eta,status} from './link-live.js';
@@ -432,16 +433,17 @@ export function mobility({paint,focus,center,fit,showPanel,plan,transit}){
  $('options28').onchange=e=>{provider=e.target.value;filter()};
  query.oninput=()=>filter();query.onkeydown=e=>{if(e.key==='Enter'&&rows.length)choose(rows[0])};
  $('reload28').onclick=reload;
- $('near28').onclick=()=>{
+ $('near28').onclick=async()=>{
   if(ref){ref=null;filter(false);center();return}
-  const r=serial,fail=()=>{if(serial===r)warning('No se pudo obtener tu ubicación. Se usa el centro de la ciudad.')};
-  if(!navigator.geolocation)return fail();
+  const r=serial;
   warning('Buscando tu ubicación…');
-  navigator.geolocation.getCurrentPosition(({coords})=>{
+  try{
+   const p=await readPosition(navigator.geolocation);
    if(serial!==r)return;
-   const [x,z]=project(coords.longitude,coords.latitude);
-   ref={x,z};filter(false);if(rows[0])focus(rows[0],15,1500)
-  },fail,{timeout:8500,maximumAge:60000})
+   warning('');
+   if(imprecise(p)||town(p.x,p.z)!==city)return locationPreview(p);
+   ref={x:p.x,z:p.z};filter(false);if(rows[0])focus(rows[0],15,1500)
+  }catch(e){if(serial===r){warning('');openBoard({error:e.message})}}
  };
  $('grid28').innerHTML=Object.entries(layers).map(([id,[label,ico,color]])=>
   '<div class="layer30" style="--color:'+color+'"><button data-layer="'+id+'" aria-pressed="false">'+icon(ico,19)+label+'</button>'+

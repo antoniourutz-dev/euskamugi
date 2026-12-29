@@ -14,7 +14,7 @@ export function transferToDoor(a,b,extra={}){
 export function localSuggestions(value){
  const t=norm(value);
  if(t.length<2)return [];
- const items=[...['bi','ss'].map(townCentre),...zones,...highlights.filter(p=>p.c!=='vg'&&p.c!=='ar')];
+ const items=[...['bi','ss','ar'].map(townCentre),...zones,...highlights.filter(p=>p.c!=='vg')];
  return items.filter(p=>norm([p.name,p.alias].join(' ')).includes(t)).slice(0,4)
 }
 export function catalogue(){
@@ -24,13 +24,12 @@ export function catalogue(){
   const text=norm(raw.name+' '+(raw.alias||'')+' '+(raw.sub||'')+' '+(area?area.label+' '+area.alias:''));
   rows.push({point:lite(raw),text,label:norm(raw.name),priority,addresses})
  }
- for(const c in centres)if(c!=='ar')add(townCentre(c),1);
- for(const p of [...zones,...highlights])if(p.c!=='ar')add(p,2);
+ for(const c in centres)add(townCentre(c),1);
+ for(const p of [...zones,...highlights])add(p,2);
  for(const p of landmarks)if(!p.hub)add({...p,c:'vg'},2);
  function stationList(data){
   for(const [op,id,x,z,n] of data){
-   if(op==='arrasate')continue;
-   const train=op.startsWith('renfe_'),city=train?op.slice(-2):town(x,z),c=city==='ar'?null:city,name=shortStop({name:n}),brand=op==='vg'?'TUVISA · Tranvía':opName[op];
+   const train=op.startsWith('renfe_'),c=train?op.slice(-2):town(x,z),name=shortStop({name:n}),brand=op==='vg'?'TUVISA · Tranvía':opName[op];
    const p={c,key:op+'/'+id,x,z,name,alias:train?'renfe tren estación cercanias aldirikoak '+n+' '+(id==='05497'?'carranza karranza':n.includes('San Sebastián')?'atotxa atocha':''):'',sub:train?brand+' · Renfe':(c?locality(c,x,z)||centres[c].label:'Interurbano')+' · '+brand,ico:train||op==='rail'||op==='metro_bilbao'?'rail':'bus'};
    stations.push(p);add(p,train?0:4)
   }
@@ -47,7 +46,7 @@ export function catalogue(){
   const input=norm(value),keys=words(value),number=keys.findLast(k=>/^\d{1,4}[a-z]?$/.test(k)),rest=keys.filter(k=>k!==number);
   if(!input)return [];
   const found=[];
-  const redirect={'san sebastian':'ss',donosti:'ss',bilbo:'bi',gasteiz:'vg',vitoria:'vg',bilbao:'bi',donostia:'ss'};
+  const redirect={arrasate:'ar',mondragon:'ar','san sebastian':'ss',donosti:'ss',bilbo:'bi',gasteiz:'vg',vitoria:'vg',bilbao:'bi',donostia:'ss'};
   const center=Object.hasOwn(redirect,input)?redirect[input]:null;
   if(center&&(!scope||scope===center))found.push([-60,townCentre(center)]);
   for(const {point:p,text,label,priority,addresses} of rows){

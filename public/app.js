@@ -1,5 +1,5 @@
 import {atHome,homeView,smallView,viewOffset} from './city-view.js';
-import {locateButton,positionPin,locationPreview} from './map-position.js';
+import {locateButton,positionPin,locationPreview,readPosition,openBoard,imprecise} from './map-position.js';
 import {neutral} from './follow-view.js';
 import {cameraHTML,syncCameras,disposeCamera} from './camera-images.js';
 import {readPlan} from './enlace.js';
@@ -96,10 +96,12 @@ function list(k){
    if(compact())cam.move({dist:Math.min(15700,cam.target.dist),...offset()})
  }
 }
-function near(){
- const failure=()=>{tell('Se muestran las opciones cercanas al centro del mapa.');list('near')};
- if(!navigator.geolocation){failure();return}
- navigator.geolocation.getCurrentPosition(p=>mob.setLocation(p.coords)?list('near'):failure(),failure,{timeout:8500,maximumAge:30000})
+async function near(){
+ try{
+  const p=await readPosition(navigator.geolocation);
+  if(imprecise(p)||!mob.setLocation({latitude:p.lat,longitude:p.lng,accuracy:p.accuracy}))return locationPreview(p);
+  list('near')
+ }catch(e){openBoard({error:e.message})}
 }
 function collapse(value){
  $('layers').hidden=value;$('expand').hidden=!value;
@@ -134,7 +136,7 @@ function recenter(){
  dirty()
 }
 function showMyPosition(p){
- const inside=mob.setLocation({latitude:p.lat,longitude:p.lng,accuracy:p.accuracy});
+ const inside=!imprecise(p)&&mob.setLocation({latitude:p.lat,longitude:p.lng,accuracy:p.accuracy});
  if(!inside||follow||plan?.open)return locationPreview(p,follow);
  close(false);
  if(compact())collapse(true);

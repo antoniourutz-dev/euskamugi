@@ -1,6 +1,6 @@
 import './lib/leaflet.js';
 import {leafletFollow} from './follow-view.js';
-import {locateButton,positionZoom,positionLayer,locationPreview} from './map-position.js';
+import {locateButton,positionZoom,positionLayer,locationPreview,imprecise} from './map-position.js';
 import {icon} from './icons.js';
 import {local} from './realtime.js';
 import {cityName,displayName,providers} from './regional.js';
@@ -50,8 +50,8 @@ export function networkMap({get,atlas}){
   tracker=leafletFollow(map);
   const mark=positionLayer(map,L);
   cancelLocation=locateButton($('geo').parentElement,p=>{
+   if(following||imprecise(p))return locationPreview(p,following);
    mark(p);
-   if(following)return locationPreview(p,true);
    map.setView([p.lat,p.lng],positionZoom(p),{animate:false})
   });
   map.on('zoomend',()=>{if(!selected&&visible())markers()});

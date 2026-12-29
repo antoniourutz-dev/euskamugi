@@ -13,7 +13,7 @@
   <option>430x932</option><option>568x320</option><option>667x375</option><option>844x390</option>
   <option>768x1024</option><option>1024x768</option><option>1280x720</option>
  </select>
- <select aria-label="Ciudad" id="city"><option value="/">Vitoria</option><option value="/viaje.html?ciudad=bi">Bilbao</option><option value="/viaje.html?ciudad=ss">Donostia</option></select>
+ <select aria-label="Ciudad" id="city"><option value="/">Vitoria</option><option value="/?horarios=ar">Horarios de Arrasate</option><option value="/viaje.html?ciudad=bi">Bilbao</option><option value="/viaje.html?ciudad=ss">Donostia</option></select>
  <output id="result">Preparando</output>
 </header>
 <iframe title="Mapa" src="/" width="390" height="844"></iframe>
@@ -26,6 +26,12 @@
  function check(){
   const d=frame.contentDocument;
   if(!d||!d.getElementById('loading')?.hidden){out.textContent='Preparando';return}
+  const board=d.querySelector('#zones[open]');
+  if(board){
+   const cuts=[...board.querySelectorAll('button, .zb-row, .zb-controls, .zb-body')].filter(el=>el.clientWidth>0&&el.scrollWidth>el.clientWidth+1);
+   out.textContent=cuts.length?'Recorte '+cuts.map(el=>el.id||el.className).join(' / '):'Horarios sin desbordamientos';
+   return
+  }
   if(!d.getElementById('viewer')){out.textContent=d.title;return}
   const notices=[],boxes=[];
   for(const name of elements){

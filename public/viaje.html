@@ -16,6 +16,8 @@
 <link rel="stylesheet" href="/pwa.css"><link rel="stylesheet" href="/journey.css"><link rel="stylesheet" href="/viaje.css"><link rel="stylesheet" href="/mobility28.css"><link rel="stylesheet" href="/map29.css"><link rel="stylesheet" href="/map-position.css">
 <link rel="stylesheet" href="/urban.css"><link rel="stylesheet" href="/route32.css">
 <script defer src="/pwa.js"></script>
+<link rel="stylesheet" href="/zones.css">
+<script type="module" src="/zone-entry.js"></script>
 </head>
 <body class="travel">
 <div id="loading" role="status" hidden><img src="/brand.svg" alt="" width="50"><b><strong id="entryCity"></strong> <em>3D</em></b><small id="loadText"></small><span></span><a id="retryLoad" href="/">Reintentar carga</a></div>
@@ -107,7 +109,8 @@
       <div id="homeOptions"></div>
      </details>
      <button id="go" class="go26"><span data-icon="directions"></span>Buscar rutas</button>
-     <div id="shortcuts26"><h3 id="placesTitle">Elige un punto de partida</h3><div id="quickCities"></div></div>
+     <button type="button" class="launchZones" data-schedule aria-haspopup="dialog"><span data-icon="wait"></span>Horarios por zona</button>
+      <div id="shortcuts26"><h3 id="placesTitle">Elige un punto de partida</h3><div id="quickCities"></div></div>
     </div>
    </section>
    <section id="itineraries" hidden>
@@ -134,7 +137,7 @@
    <button data-hub="rail" aria-label="Estación de tren" title="Estación de tren" data-icon="rail"></button>
    <button data-hub="air" aria-label="Aeropuerto" title="Aeropuerto" data-icon="plane"></button>
   </div>
-  <a id="openTerritory" href="/viaje.html"><span data-icon="swap"></span>Entre ciudades</a>
+  <div class="zoneLinks"><a id="openTerritory" href="/viaje.html"><span data-icon="swap"></span>Entre ciudades</a><button type="button" class="launchZones" data-schedule aria-haspopup="dialog"><span data-icon="wait"></span>Horarios</button></div>
   <nav class="cities27" aria-label="Mapas metropolitanos" id="otherCities"></nav>
     <div id="mode28" hidden role="group" aria-label="Contenido del mapa"><button data-mode="transit" aria-pressed="true"><span data-icon="bus"></span>Transporte</button><button data-mode="mobility" aria-pressed="false"><span data-icon="layers"></span>Movilidad <b id="mobCount30" hidden></b></button></div>
     <div id="mobility28" hidden>

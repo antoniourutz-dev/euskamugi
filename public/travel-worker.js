@@ -1,7 +1,8 @@
+import {boardingIndex,boardingPage} from './departures.js';
 import {sharedLines} from './transit-groups.js';
 import {compileCercanias,commuter} from './cercanias29.js';
 import {compile,covered,dateStep} from './network.js';
-import {compileArea,centres,areaOps,opName,readGraph,town} from './territory.js';
+import {compileArea,centres,areaOps,opName,readGraph,town,timetableOps} from './territory.js';
 import {streetGraph} from './graph.js';
 import {compileRegion,pack,unpack,mergeStation} from './regional.js';
 import {decode,local} from './realtime.js';
@@ -33,10 +34,10 @@ function cercanias(today){
  }
  return national.job
 }
-async function program(op,day,useCalendar=false){
+async function program(op,day,useCalendar=false,wide=false){
  let d=programs.get(op);
  if(supports(d,op,day))return d;
- const url=base+(op==='vg'?'network':(regional(op)?'regional-':'area-')+op)+'.json';
+ const url=base+(op==='vg'?'network':(regional(op)?'regional-':wide?'zone-':'area-')+op)+'.json';
  let stored;
  try{stored=await (await (await caches.open('gasteiz3d-journey-v2')).match(url))?.json()}catch{}
  d=supports(stored,op,day)?stored:await json(url);
@@ -52,7 +53,7 @@ async function program(op,day,useCalendar=false){
    }else if(commuter(op))next=(await cercanias(today))[op];
    else{
     const bytes=await readZip(op);
-    next=regional(op)?pack(compileRegion(bytes,op,today)):compileArea(bytes,op,today)
+    next=regional(op)?pack(compileRegion(bytes,op,today)):compileArea(bytes,op,today,15,wide)
    }
    if(supports(next,op,day)){
     d=next;
@@ -73,7 +74,10 @@ function requests(ops,needGps){
    if(needGps){paths.add('tuvisa/vehicle_positions');paths.add('tuvisa/municipal/vehicle_positions')}
   }else if(op==='rail'){paths.add('rail/live');paths.add('rail/positions')}
   else if(commuter(op)){paths.add('cercanias/live');paths.add('cercanias/positions')}
-  else if(municipal[op]){
+  else if(Object.hasOwn(timetableOps,op)){
+   if(op!=='tolosa')paths.add(op+'/trip_updates');
+   paths.add(op+'/alerts')
+  }else if(municipal[op]){
    if(['bizkaibus','ekialdebus'].includes(op))paths.add(op+'/trip_updates');
    if(hasRT.has(op)){
     paths.add(op+'/positions');
@@ -116,7 +120,18 @@ async function loadGraph(c){
  }
  return graphs.get(c)
 }
+const supported=new Set([...areaOps,'arrasate','vg','rail','alavabus','la_union']);
 export function operatorSet(q){
+ if(q.kind==='board'){
+  const byOp=new Map();
+  for(const key of q.keys){
+   const slash=key.indexOf('/'),op=key.slice(0,slash);
+   if(slash<1||!supported.has(op)&&!Object.hasOwn(timetableOps,op))continue;
+   if(!byOp.has(op))byOp.set(op,new Set());
+   byOp.get(op).add(key.slice(slash+1))
+  }
+  return {cities:[],ops:[...byOp.keys()],byOp}
+ }
  const cities=[...new Set([q.a.c,q.b.c].filter(Boolean))];
  const ops=new Set(cities.flatMap(c=>centres[c].local));
  if(cities.length>1){
@@ -126,11 +141,11 @@ export function operatorSet(q){
   if(pair==='ss-vg')ops.add('rail')
  }
  for(const p of [q.a,q.b])if(!p.c&&p.key)ops.add(p.key.split('/')[0]);
- return {cities,ops:[...ops].filter(o=>[...areaOps,'vg','rail','alavabus','la_union'].includes(o))}
+ return {cities,ops:[...ops].filter(o=>supported.has(o))}
 }
 // Bound the wait before the first result. Completed requests are picked
 // up during the early second check without re-fetching those feeds.
-const kindWait=q=>q.kind==='town'?750:q.kind==='plan'?(q.a.c===q.b.c?1600:3200):6500;
+const kindWait=q=>q.kind==='board'?1100:q.kind==='town'?750:q.kind==='plan'?(q.a.c===q.b.c?1600:3200):6500;
 // Match only unambiguous municipal entries for the central coach station.
 export function platforms(rows,day,dep,board,now){
  if(!fresh(board?.stamp,now,80))return;
@@ -193,7 +208,7 @@ function renew(q,status){
  }
 }
 async function load(q,withStreet){
- const {cities,ops}=operatorSet(q);
+ const {cities,ops,byOp}=operatorSet(q);
  if(q.kind==='town'&&['bi','ss'].includes(cities[0]))ops.push('pesa');
  if(q.entry){
   const wanted=new Set([...q.activeKeys].map(k=>q.entry.directory[k]?.operator));
@@ -207,8 +222,8 @@ async function load(q,withStreet){
  if(current&&ops.some(commuter))for(const path of ['cercanias/live','cercanias/positions'])void readLive(path);
  const departures=q.a.c==='vg',boardPath=departures?'interurban/salidas':'interurban/llegadas';
  if(current&&cities.includes('vg')&&q.a.c!==q.b.c)paths.push(boardPath);
- const planning=q.kind==='plan'||q.kind==='watch';
- const results=Promise.allSettled(ops.map(op=>q.entry?townProgram(op,q):program(op,day,planning)));
+ const planning=q.kind==='board'||q.kind==='plan'||q.kind==='watch';
+ const results=Promise.allSettled(ops.map(op=>q.entry?townProgram(op,q):program(op,day,planning,q.kind==='board'&&q.full?.includes(op))));
  const work=withStreet?Promise.all(cities.map(loadGraph)):Promise.resolve();
  if(ops.some(regional)&&!atlas)atlas=await json(base+'atlas25.json');
  // Give the schedule and model priority over polling many operators on a slow connection.
@@ -220,7 +235,7 @@ async function load(q,withStreet){
  for(const op of ops)loc[op]=raw[(commuter(op)?'cercanias':op)+'/positions'];
  loc.siri=raw['alavabus/siri'];
  const catalog=[],missing=[];
- const shifts=q.kind==='town'?[-1,0]:[-1,0,...(!q.arrive?[1]:[])];
+ const shifts=q.kind==='board'||q.kind==='town'?[-1,0]:[-1,0,...(!q.arrive?[1]:[])];
  for(const [i,answer] of schedule.entries()){
   const op=ops[i],name=op==='vg'?'TUVISA y tranvía':opName[op];
   if(answer.status!=='fulfilled'){status.push({op,name,missing:true});continue}
@@ -238,7 +253,7 @@ async function load(q,withStreet){
   let updates=0,n=0;
   for(const shift of shifts){
    const trips=op==='vg'?vitoriaRuns(data,day,shift,current?raw:{},now):regional(op)?
-    regionalRuns(data,atlas,day,shift,feed,current?loc:{},now):areaRuns(data,day,shift,feed,current?loc:{},now,q.activeKeys);
+    regionalRuns(data,atlas,day,shift,feed,current?loc:{},now):areaRuns(data,day,shift,feed,current?loc:{},now,q.activeKeys,byOp?.get(op));
    for(const r of trips){
     if(shift===0){n++;if(op==='vg'&&q.kind==='town')catalog.push(r)}
     if(r.deltas?.some(d=>d!=null))updates++;
@@ -301,6 +316,7 @@ export function localBoard(data,day,changes,now){
  }
  return board
 }
+let board;
 export async function handle(q){
  const {kind,id}=q;
  if(kind==='localBoard'){
@@ -319,7 +335,19 @@ export async function handle(q){
   if(r)self.postMessage({kind,id,line:ride(r,0,r.stops.length-1)});
   return
  }
+ if(kind==='page'){
+  if(board?.id===id)self.postMessage({id,kind,seq:q.seq,...boardingPage(board.index,q.filters)});
+  return
+ }
  lastId=id;
+ if(kind==='board'){
+  const {rows,status}=await load({...q,a:{},b:{}},false);
+  if(lastId!==id)return;
+  const index=boardingIndex(rows,q.keys);
+  board={id,index};
+  self.postMessage({id,kind,status,lines:index.lines,served:index.served});
+  return
+ }
  if(kind==='town'){
   const view=await demand(q);
   if(lastId!==id)return;

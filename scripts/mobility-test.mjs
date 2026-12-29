@@ -77,6 +77,8 @@ test('En las vistas de ciudad y el mapa general solo aparecen las tres capitales
  assert.deepEqual(cities,['vg','bi','ss']);
  assert.deepEqual(placesFor(null).map(p=>p.c),cities);
  assert.ok(!fs.readFileSync('public/viaje.html','utf8').includes('Arrasate'));
- assert.ok(!swSource().includes('/data/model-ar.json')&&!swSource().includes('/data/area-arrasate.json'));
+ const sw=swSource();
+ assert.ok(!sw.includes('/data/model-ar.json'));
+ for(const name of ['area-arrasate','search-ar','walk-ar'])assert.ok(sw.includes('/data/'+name+'.json'));
  assert.ok(!fs.readFileSync('public/planner.js','utf8').includes('Arrasate'))
 })

@@ -9,13 +9,18 @@ export function readPosition(geo){
    err?.code===3?'La ubicación tarda demasiado. Vuelve a intentarlo.':
    'No se ha podido localizar el dispositivo. Comprueba que la ubicación esté activada.'));
   if(!geo?.getCurrentPosition)return reject(new Error('Este navegador no permite consultar la ubicación.'));
-  try{
+  function attempt(precise){
    geo.getCurrentPosition(({coords,timestamp})=>{
     const {latitude:lat,longitude:lng,accuracy}=coords||{};
     if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return fail();
     const [x,z]=project(lng,lat);
     resolve({x,z,lat,lng,accuracy:Number.isFinite(accuracy)&&accuracy>0?accuracy:null,timestamp})
-   },fail,{enableHighAccuracy:true,maximumAge:15000,timeout:12000})
+   },err=>{
+    if(!precise||![2,3].includes(err?.code))return fail(err);
+    try{attempt(false)}catch{fail(err)}
+   },{enableHighAccuracy:precise,maximumAge:15000,timeout:precise?8000:4000})
+  }
+  try{attempt(true)
   }catch{fail()}
  })
 }
@@ -50,7 +55,7 @@ export function locateButton(root,show){
    const precision=p.accuracy?' · Precisión de '+(p.accuracy<1000?Math.ceil(p.accuracy)+' m':(p.accuracy/1000).toLocaleString('es-ES',{maximumFractionDigits:1})+' km'):'';
    say(note===false?'':(note||'Tu ubicación')+precision)
   }catch(err){
-   if(id===serial)say(err?.message||'No se pudo mostrar la ubicación.',true)
+   if(id===serial){say('');await openBoard({error:err?.message||'No se pudo mostrar la ubicación.'})}
   }finally{if(id===serial)done()}
  };
  return ()=>{serial++;done();say('')}
@@ -87,24 +92,13 @@ export function positionZoom(p){
  return clamp(16-Math.max(0,Math.ceil(Math.log2((p.accuracy||1)/110))),6,16)
 }
 
-// Keep the active trip and its camera running behind a short look at the user's position.
-export async function locationPreview(p,following=false){
- await import('./lib/leaflet.js');
- const L=window.L;
- const box=document.createElement('dialog');
- box.className='positionPreview';box.setAttribute('aria-label','Mi ubicación');
- box.innerHTML=`<header><strong>Mi ubicación</strong><button type="button">${following?'Volver al vehículo':'Volver al mapa'} ${icon('x',16)}</button></header><div class="myMap"></div><p></p>`;
- const detail=box.querySelector('p');
- detail.textContent=(following?'El seguimiento sigue activo. ':'Tu ubicación en el plano general. ')+(p.accuracy?'Precisión aproximada de '+Math.ceil(p.accuracy)+' m.':'');
- document.body.append(box);box.showModal();
- const map=L.map(box.querySelector('.myMap'),{zoomControl:true,attributionControl:true,minZoom:3,maxZoom:18});
- map.attributionControl.setPrefix(false);
- const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,referrerPolicy:'origin',attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(map);
- tiles.once('tileerror',()=>{detail.textContent='Faltan detalles del plano. Tu posición es el punto azul.'});
- map.setView([p.lat,p.lng],positionZoom(p));
- positionLayer(map,L)(p);
- box.querySelector('button').onclick=()=>box.close();
- box.onclose=()=>{map.remove();box.remove()};
- box.addEventListener('keydown',e=>e.stopPropagation());
+// Timetables and the station index load only on explicit request.
+export const imprecise=p=>p.accuracy==null||p.accuracy>700;
+export async function openBoard(options={}){
+ try{
+  const {showBoard}=await import('./zones.js');
+  showBoard(options)
+ }catch{window.alert('No se pudieron abrir los horarios. Comprueba la conexión e inténtalo de nuevo.')}
  return false
 }
+export const locationPreview=(point,following=false)=>openBoard({point,following});

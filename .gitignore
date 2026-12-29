@@ -13,3 +13,4 @@ __pycache__/
 .openai/
 
 public/data/entry-*.json
+public/data/zone-*.json

@@ -1,3 +1,4 @@
+import {readPosition,locationPreview,openBoard,imprecise} from './map-position.js';
 import {localSuggestions,transferToDoor} from './address26.js';
 import {assess,targetFor,monitor,shortDay} from './enlace.js';
 import {planTime,eta} from './link-live.js';
@@ -137,15 +138,14 @@ export function planner({get,cam,mob,dirty,hm,enter,leave,tell,offset,refreshCli
    }
    const k=mark;cancel();put(k,p);return true
  }
- function locate(){
-   const fail=()=>tell('Ubicación no disponible en la zona. Puedes elegir un punto del mapa.');
-   if(!navigator.geolocation){fail();return}
+ async function locate(){
    const last=id;tell('Buscando tu posición…');
-   navigator.geolocation.getCurrentPosition(pos=>{
+   try{
+    const p=await readPosition(navigator.geolocation);
     if(!open||id!==last)return;
-    if(!mob.setLocation(pos.coords)){fail();return}
+    if(imprecise(p)||!mob.setLocation({latitude:p.lat,longitude:p.lng,accuracy:p.accuracy}))return locationPreview(p);
     put('a',{...mob.here,name:'Mi ubicación',ico:'locate'})
-   },fail,{timeout:8500,maximumAge:20000})
+   }catch(e){if(open&&id===last)openBoard({error:e.message})}
  }
  function message(msg){
   $('jResults').hidden=false;$('jResults').innerHTML='<p class="planMessage">'+esc(msg)+'</p>';job=false;update()

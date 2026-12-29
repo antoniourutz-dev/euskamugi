@@ -3,7 +3,7 @@ import {urbanShell} from './urban-shell.js';
 import {cityClock} from './urban-clock.js';
 import {smallView,vitoriaUrl} from './city-view.js';
 import './light29.js';
-import {locateButton} from './map-position.js';
+import {locateButton,readPosition,imprecise,openBoard} from './map-position.js';
 import {linePicker} from './visibility29.js';
 import {mobility} from './mobility28.js';
 import {cities as towns,localPoint,promptPlaces,mapPoint} from './planner-scope.js';
@@ -256,7 +256,7 @@ const data=async k=>{const r=await fetch('/data/'+k+'.json');if(!r.ok)throw Erro
 const loadedNames=new Set();
 let pendingNames=0;
 function loadNames(city){
- for(const key of ['stations26',...(city?[city]:towns)]){
+ for(const key of ['stations26',...(city?[city]:[...towns,'ar'])]){
   if(loadedNames.has(key))continue;
   loadedNames.add(key);pendingNames++;
   const stations=key==='stations26';
@@ -292,23 +292,26 @@ document.addEventListener('keydown',e=>{
 function pointAt(field,lat,lon,name){
  const [x,z]=project(lon,lat),p=mapPoint(x,z,name,routeCity?net?.lookup:null,address.nearby);
  if(!p||routeCity&&p.c!==routeCity){
-  const help=routeCity?'Elige un punto en '+codes[routeCity]+' y alrededores o pulsa «Entre ciudades».':'Selecciona un punto en Vitoria, Bilbao o Donostia.';
+  const help=routeCity?'Elige un punto en '+codes[routeCity]+' y alrededores o pulsa «Entre ciudades».':'Elige un punto en una capital o en el entorno de '+codes.ar+', o busca una parada.';
   return picking?note(help):message(help,true)
  }
  set(field,p)
 }
 function pickLocation({lat,lng}){if(picking)pointAt(current,lat,lng)}
-$('locate').onclick=()=>{
+$('locate').onclick=async()=>{
  if(picking)cancelPick();
- interruptPlan();endSearch();
- if(!navigator.geolocation)return message('Este navegador no permite usar tu ubicación.',true);
- message('Localizando…');
+ interruptPlan();endSearch();message('Localizando…');
  const field=current,ticket=locationAttempt;
- navigator.geolocation.getCurrentPosition(p=>{
-  if(mode==='form'&&ticket===locationAttempt)pointAt(field,p.coords.latitude,p.coords.longitude,'Mi ubicación')
- },()=>{
-  if(mode==='form'&&ticket===locationAttempt)message('No se pudo obtener tu ubicación. Puedes marcarla en el mapa.',true)
- },{timeout:10000,maximumAge:60000,enableHighAccuracy:true})
+ try{
+  const p=await readPosition(navigator.geolocation);
+  if(mode!=='form'||ticket!==locationAttempt)return;
+  message('');
+  const c=town(p.x,p.z);
+  if(imprecise(p)||!c||routeCity&&c!==routeCity)return openBoard({point:p,field,other:endpoints[field==='origin'?'target':'origin']});
+  pointAt(field,p.lat,p.lng,'Mi ubicación')
+ }catch(e){
+  if(mode==='form'&&ticket===locationAttempt){message('');openBoard({error:e.message,field,other:endpoints[field==='origin'?'target':'origin']})}
+ }
 };
 function loading(value){
  $('go').disabled=value;$('go').innerHTML=value?'Calculando rutas…':initialGo;
@@ -791,6 +794,7 @@ function openCity(c,startLayer=urbanLayers.kind){
  urbanLayers.stop();
  if(auto2d){d3=true;auto2d=false}
  cancelPick();endSearch();loading(false);
+ document.body.dataset.transitCity=c;
  request++;networkReady=false;active=c;vehicles=[];shownVehicles=[];picker.reset(c);
  linked.disabled=true;linked.dataset.off='false';$('linkedCount30').textContent='Consultando líneas…';linked.querySelector('b').textContent='Elegir líneas';
  net=drawn=solo=variant=null;operator='';expandedGroups.clear();tabView('lines');
@@ -876,7 +880,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()}
 window.addEventListener('online',()=>refresh(true));
 function start(){
  let q;
- try{home=JSON.parse(localStorage.getItem(homeKey));if(!valid(home)||!towns.includes(home.c))home=null}catch{}
+ try{home=JSON.parse(localStorage.getItem(homeKey));if(!valid(home)||!Object.hasOwn(centres,home.c))home=null}catch{}
  try{q=JSON.parse(sessionStorage.getItem('vg26-input'));sessionStorage.removeItem('vg26-input')}catch{}
  const from=params.get('desde'),to=params.get('hasta'),city=params.get('ciudad');
  buttons();updateHome();
@@ -895,8 +899,8 @@ function start(){
   }
   set('origin',q.a);set('target',q.b)
  }else{
-  if(towns.includes(from))set('origin',townCentre(from));else if(home)set('origin',home);
-  if(towns.includes(to))set('target',townCentre(to))
+  if(Object.hasOwn(centres,from))set('origin',townCentre(from));else if(home)set('origin',home);
+  if(Object.hasOwn(centres,to))set('target',townCentre(to))
  }
  if(q?.day&&q.when!=='now'&&q.day!==$('date').value)message('El día indicado queda fuera del calendario. Elige otra fecha.',true);
  else if(endpoints.origin&&endpoints.target)run()

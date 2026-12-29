@@ -112,12 +112,13 @@ export function makeRun(raw,day,feed,locations,now){
  if(!changesFor(r,feed,now,wall,fix))return;
  return r
 }
-export function areaRuns(area,day,shift,feed,locations,now,keys){
+export function areaRuns(area,day,shift,feed,locations,now,keys,stopIds){
  const result=[],date=dateStep(day,shift),di=area.dates.indexOf(date);
  if(di<0)return result;
  const settings=patterns(area);
+ const serving=stopIds&&settings.map(p=>p.stops.some(s=>stopIds.has(String(s.id))));
  for(const [id,mask,idx,start,ti] of area.runs){
-  if(mask[di]!=='1'||keys&&!keys.has(settings[idx].k))continue;
+  if(mask[di]!=='1'||serving&&!serving[idx]||keys&&!keys.has(settings[idx].k))continue;
   const base=start+86400*shift,off=area.times[ti];
   if(shift<0&&base+off.at(-1)<-7200)continue;
   const pattern=settings[idx],times=off.map(t=>t+base);

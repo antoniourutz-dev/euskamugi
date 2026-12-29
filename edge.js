@@ -37,6 +37,12 @@ for(const op of ['kbus','erandio_busa','lejoan_busa','etxebarribus','bizkaibus',
   if(op!=='erandio_busa')regionalFiles[op+'/alerts']=dir+'gtfsrt_'+op+'_alerts.pb'
  }
 }
+for(const op of ['goierrialdea','guipuzkoana','tbh','tolosa','tolosaldea','euskotren_bus']){
+ const dir=BASE+'lurraldebus/'+op+'/';
+ regionalFiles[op+'/gtfs']=dir+'gtfs_'+op+'.zip';
+ if(op!=='tolosa')regionalFiles[op+'/trip_updates']=dir+'gtfsrt_'+op+'_trip_updates.pb';
+ regionalFiles[op+'/alerts']=dir+'gtfsrt_'+op+'_alerts.pb'
+}
 const publicFeeds={
  '/api/cercanias/positions':['https://gtfsrt.renfe.com/vehicle_positions.json',9],
  '/api/cercanias/live':['https://gtfsrt.renfe.com/trip_updates.json',10],

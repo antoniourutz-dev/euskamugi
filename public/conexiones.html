@@ -14,6 +14,8 @@
 <meta name="apple-mobile-web-app-title" content="Gasteiz 3D">
 <link rel="stylesheet" href="/pwa.css"><script defer src="/pwa.js"></script>
 <link rel="stylesheet" href="/map29.css"><link rel="stylesheet" href="/map-position.css"><script type="module" src="/light29.js"></script>
+<link rel="stylesheet" href="/zones.css">
+<script type="module" src="/zone-entry.js"></script>
 </head>
 <body class="connections">
 <header class="mast"><div class="wrap">
@@ -33,6 +35,7 @@
   <button class="networkButton" id="networkButton" aria-haspopup="dialog"><span data-icon="radar"></span>Mapa en vivo</button>
   <div class="wallclock"><time id="clock">--:--</time><small id="today">Hora local</small></div>
  </section>
+ <button type="button" class="launchZones" data-schedule aria-haspopup="dialog"><span data-icon="wait"></span>Horarios por zona</button>
  <div id="boardView">
  <section class="options" aria-label="Buscar servicios">
   <div class="queryLine">

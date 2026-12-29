@@ -1,11 +1,11 @@
-import {positionLayer,positionZoom,locationPreview} from './map-position.js';
+import {positionLayer,positionZoom,locationPreview,imprecise} from './map-position.js';
 import {urbanLayout} from './city-view.js';
 import {leafletFollow} from './follow-view.js';
 import {landscape} from './relief29.js';
 import {arrange} from './pins28.js';
 import './lib/leaflet.js';
 import {cities} from './planner-scope.js';
-import {codes,townCentre} from './territory.js';
+import {codes,townCentre,town} from './territory.js';
 import {unpackPath} from './tracking.js';
 import {esc} from './directory.js';
 import {icon} from './icons.js';
@@ -94,7 +94,7 @@ export function chart({select,pick,chooseCity}){
   if(onClick)shape.on('click',onClick)
  }
  async function journey(a,b,o,d3=false){
-  const city=a.c&&a.c===b.c?a.c:null;
+  const city=cities.includes(a.c)&&a.c===b.c?a.c:null;
   $('chart').classList.add('isTrip');
   trip={a,b,o};
   const item=trip;
@@ -251,9 +251,10 @@ export function chart({select,pick,chooseCity}){
  $('north').onclick=()=>scene?.north();
  $('viewAll').onclick=center;
  function locate(p,tracking){
+  if(imprecise(p)||tracking||(c?town(p.x,p.z)!==c:!cities.includes(town(p.x,p.z))))return locationPreview(p,tracking);
   here=p;pinPosition(p);
   const inside=scene?.locate(p);
-  if(tracking||inside===false||(!scene&&$('land').hidden))return locationPreview(p,tracking);
+  if(inside===false||(!scene&&$('land').hidden))return locationPreview(p,tracking);
   focus(p,positionZoom(p),Math.min(8000,Math.max(650,(p.accuracy||0)*5)))
  }
  return {overview,localOverview,journey,leg,vehicles,focus,fit,layers,paint,mode,center,layout,resize,locate}

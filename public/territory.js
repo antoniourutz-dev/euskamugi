@@ -7,7 +7,13 @@ export const centres={
  bi:{label:'Bilbao',alias:'bilbo bizkaia vizcaya',lat:43.2634,lon:-2.9364,place:'Plaza Moyua',box:areaBoxes.bi,local:['bilbobus','metro_bilbao','euskotren','renfe_bi',...townOps('bi')]},
  ss:{label:'Donostia',alias:'san sebastian donosti gipuzkoa guipuzcoa',lat:43.32151,lon:-1.9851,place:'Boulevard',box:areaBoxes.ss,local:['dbus','euskotren','renfe_ss',...townOps('ss')]}
 };
-export const opName={renfe_bi:'Cercanías Bilbao',renfe_ss:'Cercanías Donostia',...Object.fromEntries(Object.entries(municipal).map(([k,v])=>[k,v[1]])),bilbobus:'Bilbobus',metro_bilbao:'Metro Bilbao',dbus:'Dbus',euskotren:'Euskotren',arrasate:'Arrasate Hiribusa',pesa:'Lurraldebus · PESA',la_union:'La Unión',rail:'Renfe',alavabus:'Alavabus',tuvisa:'TUVISA'};
+// Additional networks for the departure board. Do not mount them in a 3D city.
+export const timetableOps={
+ goierrialdea:'Lurraldebus · Goierrialdea',guipuzkoana:'Lurraldebus · Guipuzkoana',
+ tbh:'Lurraldebus · TBH',tolosa:'Urbano de Tolosa',tolosaldea:'Lurraldebus · Tolosaldea',
+ euskotren_bus:'Lurraldebus · Euskotren Bus'
+};
+export const opName={...timetableOps,renfe_bi:'Cercanías Bilbao',renfe_ss:'Cercanías Donostia',...Object.fromEntries(Object.entries(municipal).map(([k,v])=>[k,v[1]])),bilbobus:'Bilbobus',metro_bilbao:'Metro Bilbao',dbus:'Dbus',euskotren:'Euskotren',arrasate:'Arrasate Hiribusa',pesa:'Lurraldebus · PESA',la_union:'La Unión',rail:'Renfe',alavabus:'Alavabus',tuvisa:'TUVISA'};
 export function town(x,z){
  const lon=x/81740-2.675,lat=42.85-z/111100;
  return Object.keys(centres).find(k=>{const [w,s,e,n]=centres[k].box;return lon>w&&lon<e&&lat>s&&lat<n})
@@ -75,7 +81,7 @@ export function cutPath(line,from,to){
  return [[a.x,a.z],...line.filter(p=>p[2]>from&&p[2]<to).map(p=>p.slice(0,2)),[b.x,b.z]]
 }
 export const areaOps=['renfe_bi','renfe_ss','bilbobus','dbus','metro_bilbao','euskotren','pesa',...Object.keys(municipal)];
-export function compileArea(bytes,op,day,n=15){
+export function compileArea(bytes,op,day,n=15,fullNetwork=false){
  const read=files(bytes,op==='bizkaibus'),dates=Array.from({length:n+1},(_,i)=>dateStep(day,i-1));
  const week=dates.map(d=>weekdays[new Date(Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6))).getUTCDay()]);
  const masks={},routes={},routeNames={},stops={},trips=new Map(),shapes=new Map();
@@ -111,7 +117,7 @@ export function compileArea(bytes,op,day,n=15){
   t.st.sort((a,b)=>a[3]-b[3]);
   if(t.st.length<2||t.st.some((s,i)=>s[1]>s[2]||i&&s[1]<t.st[i-1][2]))continue;
   const cities=new Set(t.st.map(s=>town(...stops[s[0]])).filter(Boolean));
-  if(!cities.size||municipal[op]&&!cities.has(municipal[op][0]))continue;
+  if(!fullNetwork&&(!cities.size||municipal[op]&&!cities.has(municipal[op][0])))continue;
   const start=t.st[0][1],offsets=t.st.flatMap(s=>[s[1]-start,s[2]-start]);
   const tk=offsets.join(',');
   if(!tIndex.has(tk))tIndex.set(tk,times.push(offsets)-1);
