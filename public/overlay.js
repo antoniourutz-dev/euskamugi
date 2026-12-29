@@ -70,16 +70,12 @@ export function cartography(cam,city,net,mob,custom=null){
   frame=Math.round(zoom*100);
   ctx.clearRect(0,0,w,h);ctx.lineJoin='round';ctx.lineCap='round';
   routes=[];
-  const spine=primary.some(k=>visible.has(k));
   const order=(mob.itinerary?[]:[...visible]).sort((a,b)=>(a===focus?4:primary.includes(a)?2:0)-(b===focus?4:primary.includes(b)?2:0));
   for(let k of order){
     const l=net.lines[k],main=primary.includes(k),tram=!l.op;
     let activePaths=custom&&selected?.pi!=null&&k===focus?[selected.pi]:lines[k]?[...lines[k]]:l.paths;
-    if(custom&&!selected?.explicit&&focus!==k&&order.length>12){
-     if(!main&&spine&&zoom<.46)continue;
-     if(!main&&zoom<1.6)activePaths=activePaths.slice(0,2);
-     if(main&&zoom<.5)activePaths=activePaths.slice(0,2)
-    }
+    // Keep every selected line visible. Show additional variants when zoomed in or focused.
+    if(custom&&focus!==k&&order.length>12&&zoom<.5)activePaths=activePaths.slice(0,2);
     if(!custom&&zoom<.95&&tram)activePaths=[activePaths.sort((a,b)=>net.paths[b].at(-1)[2]-net.paths[a].at(-1)[2])[0]];
     const shift=detail?0:custom?(k==='L1'||k==='L2')&&visible.has('L1')&&visible.has('L2')?lw*.69:0:tram&&visible.has('TG1')&&visible.has('TG2')?(k==='TG1'?-1:1)*lw*.72:(k==='A'||k==='B')&&visible.has('A')&&visible.has('B')?lw*.53:0;
     for(let id of activePaths){

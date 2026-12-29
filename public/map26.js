@@ -10,7 +10,7 @@ import {esc} from './directory.js';
 import {icon} from './icons.js';
 const L=window.L;
 import {sceneData} from './geometry27.js';
-import {lineColor,coreLine} from './network27.js';
+import {lineColor} from './network27.js';
 export const tint=l=>l.color||(l.k&&l.op&&!l.regional?lineColor(l.op,l.k):l.kind==='walk'?'#dceef6':l.regional?'#ffbf6b':l.type==='rail'||l.mode==='rail'?'#c3a9ff':l.type==='tram'||l.mode==='tram'?'#5adbbf':l.op==='dbus'?'#63e1c4':'#6dcaff');
 const ll=p=>Array.isArray(p)?[42.85-p[1]/111100,p[0]/81740-2.675]:[42.85-p.z/111100,p.x/81740-2.675];
 const pin=(html,width=30,height=30)=>L.divIcon({className:'tag26',html,iconSize:[width,height],iconAnchor:[width/2,height/2]});
@@ -159,9 +159,8 @@ export function chart({select,pick,goCity}){
   if(reset){
    stopDots();route.clearLayers();
    for(const k of data.enabled||[]){
-    if(!data.choice?.explicit&&data.enabled.length>14&&data.enabled.some(coreLine)&&!coreLine(k))continue;
     const l=data.net.lines[k];
-    for(const pi of l.paths.slice(0,!data.choice?.explicit&&data.enabled.length>14?2:undefined)){
+    for(const pi of l.paths.slice(0,data.enabled.length>14&&!data.solo?2:undefined)){
      if(data.solo&&data.variant!=null&&data.variant!==pi)continue;
      L.polyline(data.net.paths[pi].map(ll),{color:l.color,weight:4,opacity:.85,interactive:false}).addTo(route)
     }

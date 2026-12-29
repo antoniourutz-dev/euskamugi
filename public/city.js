@@ -3,7 +3,7 @@ import {insertLandmarks,season,paintLandmarks} from './architecture.js';
 import {clamp} from './network.js';
 import {software} from './software.js';
 import {streetScene} from './street-scene.js';
-import {ground,terrain,streetColor,width,size} from './ground.js';
+import {ground,terrain,streetColor,width,size,nearby} from './ground.js';
 import {terrainRenderer} from './terrain-renderer.js';
 const PI=Math.PI, H=PI/180;
 import {paintLand} from './relief29.js';
@@ -238,12 +238,19 @@ export function cameraSystem(canvas,city,net,invalidate){
   return {x:camera.position.x+dir.x*u,z:camera.position.z+dir.z*u}
  }
  // The same projected footprints remain usable in browsers without WebGL2.
- const limits=new Map();
+ const limits=new Map(),windows=new Map();
  function paintFallback(focus){
    ctx.fillStyle=ground;ctx.fillRect(0,0,w,h);
    if(city.backdrop)paintLand(ctx,city.backdrop,groundAt,w,h);
    const detail=state.dist<1800,s=scaleH/state.dist;
    const near=state.dist<640,range=state.dist*(w/h+1.5);
+   function local(rows){
+    if(!city.bounds||range>6000)return rows;
+    const old=windows.get(rows),{x,z}=state;
+    if(old&&old.r>=range+Math.max(Math.abs(x-old.x),Math.abs(z-old.z))&&old.r<range*2+600)return old.rows;
+    const r=range*1.35+300,list=nearby(rows,x,z,r);
+    windows.set(rows,{x,z,r,rows:list});return list
+   }
    const someVisible=a=>{
     if(!detail&&!city.bounds)return true;
     let r=limits.get(a);
@@ -262,12 +269,12 @@ export function cameraSystem(canvas,city,net,invalidate){
      if(next)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);next=false
     }
    }
-   for(let a of city.a){
+   for(let a of local(city.a)){
     if(!someVisible(a))continue;
     trace(a);ctx.fillStyle=terrain[a[0]];ctx.fill()
    }
    ctx.lineJoin='round';
-   for(let a of city.r){
+   for(let a of local(city.r)){
     if(!detail&&a[0]<3&&a[0]>0||!someVisible(a))continue;
     trace(a);
     const wt=width(a[0])*s;
@@ -280,7 +287,7 @@ export function cameraSystem(canvas,city,net,invalidate){
     if(near&&a[0]===-2){ctx.strokeStyle='#9eadbf';ctx.lineWidth=1.65*s;ctx.stroke();ctx.strokeStyle='#233449';ctx.lineWidth=1.22*s;ctx.stroke()}
    }
    const visible=[];
-   for(let b of city.b){
+   for(let b of local(city.b)){
     if(!someVisible(b))continue;
     const p=project(b[1],b[2]);
     if(!p.s||p.x<-p.s*200||p.x>w+p.s*200||p.y<-p.s*200||p.y>h+p.s*200)continue;

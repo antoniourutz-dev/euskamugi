@@ -5,7 +5,7 @@ let city;
 self.onmessage=({data})=>{
  if(data.buffer){
   city=localGeometry(model27(data.buffer),data.origin);
-  city.backdrop=data.backdrop;
+  city.bounds=true;city.backdrop=data.backdrop;
   return
  }
  const {id,res,x,z,span}=data;

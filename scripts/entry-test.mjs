@@ -74,3 +74,11 @@ test('El suelo del mapa de detalle usa la misma proyección y libera el trabajad
  worker.onmessage({data:{id:worker.job.id,bitmap:{close(){closed=true}}}});
  renderer.dispose();assert.ok(drawn&&closed&&released&&finished)
 });
+
+import {nearby} from '../public/ground.js';
+test('Un detalle conserva el orden y las calles que cruzan el encuadre',()=>{
+ const rows=[[1,-2000,0,2000,0],[2,50,5,55,5],[2,3200,10,3210,10],[3,80,10,30,4],[1,6000,5500,7000,5500],[1,8000,-900,8800,-1100]];
+ assert.deepEqual(nearby(rows,0,0,100),[rows[0],rows[1],rows[3]]);
+ assert.deepEqual(nearby(rows,6000,5500,100),[rows[4]]);
+ assert.deepEqual(nearby(rows,-4000,-5000,350),[])
+});

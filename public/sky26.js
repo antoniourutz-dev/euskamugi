@@ -163,7 +163,7 @@ export function skyView(c,city,select){
   else cam.move(layout.offset);
   draw(true)
  }
- const zoom=f=>{cam.zoom(f);draw()},focus=(p,dist)=>{
+ const zoom=f=>{cam.zoom(f);draw(true)},focus=(p,dist)=>{
   if(trip){trip.stop();tourState()}
   suspended=false;layout=urbanLayout(W,H);cam.move({...neutral,...layout.offset,...relative(p),dist:dist||(p.uid?(smallView(W,H)?149:102):p.times?430:1150),tilt:p.uid?62:46});draw(true)
  };
@@ -188,7 +188,7 @@ export function skyView(c,city,select){
    const delta=e.deltaY*(e.deltaMode===1?.04:e.deltaMode===2?.35:.0017);
    cam.zoom(Math.exp(Math.max(-.35,Math.min(.35,delta))),tracking()?undefined:e.offsetX,e.offsetY)
   }
-  draw()
+  draw(true)
  });
  mapGestures(canvas,cam,{
   signal:ctrl.signal,tracking,draw:()=>draw(true),
@@ -227,7 +227,7 @@ export function skyView(c,city,select){
   },
   tour(){if(!trip)return;if(trip.playing){trip.stop();center()}else trip.start();tourState();draw(true)},
   north(){cam.move({yaw:Math.round(cam.target.yaw/360)*360});draw(true)},
-  turn(){cam.move({yaw:cam.target.yaw+30});draw()},
+  turn(){cam.move({yaw:cam.target.yaw+30});draw(true)},
   layers(mobility,weather){
    frame={...frame,mobility,weather};
    const now=local();
