@@ -114,6 +114,7 @@ export function skyView(c,city,select){
   ctx.restore()
  }
  function render(t){
+  if(document.getElementById('zones')?.classList.contains('exploring')){raf=requestAnimationFrame(render);return}
   raf=0;
   if(!W||!H)return;
   // Changing the WebGL drawing buffer clears it. Resize and draw together,
@@ -192,7 +193,7 @@ export function skyView(c,city,select){
  }
  const zoom=f=>{cam.zoom(f);draw(true)},focus=(p,dist)=>{
   if(trip){trip.stop();tourState()}
-  suspended=false;layout=urbanLayout(W,H);cam.move({...neutral,...layout.offset,...relative(p),dist:dist||(p.uid?(smallView(W,H)?149:102):p.times?430:1150),tilt:p.uid?62:46});draw(true)
+  suspended=false;layout=urbanLayout(W,H);cam.move({...neutral,...layout.offset,...relative(p),dist:dist||(p.uid?(smallView(W,H)?149:102):p.times?430:1150),tilt:p.uid?62:46},!!p.accuracy);draw(true)
  };
  function fit(points){
   if(!points.length)return;
@@ -233,13 +234,14 @@ export function skyView(c,city,select){
    if(p)select(p)
   }
  });
- listen('keydown',e=>{
+ function navigate(e){
+  if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,select,textarea'))return;
   const v={ArrowUp:[0,-80],ArrowDown:[0,80],ArrowLeft:[-80,0],ArrowRight:[80,0]}[e.key];
   if(v){
    e.preventDefault();
    if(tracking())frameOffset(cam,-v[0]*.5,-v[1]*.5,W,H);else cam.shift(...v);
    draw(true)
-  }else if(tracking()){
+  }else{
    const key=e.key.toLowerCase();
    if(key==='home')center();
    else if(['q','e','z','x'].includes(key))orbit(cam,key==='q'?-30:key==='e'?30:0,key==='z'?33:key==='x'?-33:0);
@@ -247,9 +249,19 @@ export function skyView(c,city,select){
    else return;
    e.preventDefault();draw(true)
   }
- });
+ }
+ listen('keydown',navigate);
+ document.getElementById('right').addEventListener('keydown',navigate,{signal:ctrl.signal});
  function showLeg(l){trip.choose(l);tourState();fit(l.points)}
  return {ready:cam.ready,resize,layout:relayout,focus,zoom,center,fit,leg:showLeg,
+  pose(){
+   const {x,z,dist,tilt,yaw}=cam.target;
+   return {x:x+origin.x,z:z+origin.z,scale:dist*2*Math.tan(39*Math.PI/360)/H,tilt,yaw}
+  },
+  restore({x,z,scale,yaw=0,tilt=40}){
+   cam.move({...neutral,...layout.offset,...relative({x,z}),dist:scale*H/(2*Math.tan(39*Math.PI/360)),yaw,tilt},true);
+   draw(true)
+  },
   locate(p){
    if(!p)return false;
    const {x,z}=relative(p),[w,n,e,s]=city.travelBounds||[-7160,-4840,5700,5900];
@@ -258,7 +270,7 @@ export function skyView(c,city,select){
   },
   tour(){if(!trip)return;if(trip.playing){trip.stop();center()}else trip.start();tourState();draw(true)},
   north(){cam.move({yaw:Math.round(cam.target.yaw/360)*360});draw(true)},
-  turn(){cam.move({yaw:cam.target.yaw+30});draw(true)},
+  turn(degrees=30){cam.move({yaw:cam.target.yaw+degrees});draw(true)},
   layers(mobility,weather){
    frame={...frame,mobility,weather};
    const now=local();

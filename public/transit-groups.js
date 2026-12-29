@@ -1,10 +1,11 @@
 // Route codes are shared by some operators. Classify rail and special services first.
 const groups={
- metro:['Metro','rail'],topo:['Topo','rail'],tram:['Tranvía','tram'],train:['Cercanías','rail'],
+ metro:['Metro','rail'],topo:['Topo','rail'],tram:['Tranvía','tram'],bei:['Bus eléctrico · BEI','bus'],train:['Cercanías','rail'],
  urban:['Autobuses urbanos','bus'],regional:['Autobuses interurbanos','bus'],
  rail:['Otros trenes','rail'],funicular:['Funicular','rail'],other:['Otros servicios','bus']
 };
 export function groupKey({k,operator:op,mode}){
+ if(op==='vg'&&['A','B'].includes(k))return 'bei';
  if(op==='metro_bilbao'||op==='euskotren'&&k==='L3')return 'metro';
  if(/^renfe_/.test(op))return 'train';
  if(op==='funicular_artxanda'||k==='FA')return 'funicular';
@@ -27,8 +28,14 @@ export function lineGroups(lines){
 }
 export function setGroup(lines,allowed,key,only=false){
  const group=lines.filter(l=>groupKey(l)===key);
- const hide=!only&&group.every(l=>allowed(l.k));
+ const hide=!only&&group.some(l=>allowed(l.k));
  return lines.filter(l=>groupKey(l)===key?!hide:!only&&allowed(l.k)).map(l=>l.k)
+}
+// A partial group is already visible. One tap always clears it, even in a filtered list.
+export function groupButtons(id,label,count){
+ const action=count?'Ocultar':'Mostrar';
+ return '<button data-onlygroup="'+id+'" aria-label="Mostrar solo '+label+'">Solo</button>'+
+  '<button data-group="'+id+'" data-on="'+!!count+'" aria-label="'+action+' '+label+'">'+action+'</button>'
 }
 export function interleave(buckets){
  const result=[],size=Math.max(0,...buckets.map(b=>b.length));

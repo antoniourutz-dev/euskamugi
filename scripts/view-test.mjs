@@ -4,7 +4,7 @@ import {project} from '../public/network.js';
 import {readPosition,positionZoom} from '../public/map-position.js';
 import {neutral,frameOffset,orbit,leafletFollow} from '../public/follow-view.js';
 import {cameraSystem} from '../public/city.js';
-import {atHome,homeView,viewOffset,vitoriaUrl} from '../public/city-view.js';
+import {atHome,homeView,viewOffset,vitoriaUrl,zoomAtScale,metresPerPixel} from '../public/city-view.js';
 import {twoFingers as pinch,translateView,pairIntent,mapGestures} from '../public/map-gestures.js';
 import {swSource} from './pwa-build.mjs';
 
@@ -149,12 +149,41 @@ test('El suelo bajo los dedos permanece anclado durante un zoom descentrado en p
  }
 });
 
+import {planeCamera} from '../public/free-map.js';
+test('La escala de la ubicación se conserva en ambos sentidos entre el mapa 2D y la cámara 3D',()=>{
+ for(const lat of [42.85,43.06542,43.261,43.321])for(const zoom of [10,14.25,15.5,16,18]){
+  const scale=metresPerPixel(lat,zoom);
+  assert.ok(Math.abs(zoomAtScale(lat,scale)-zoom)<1e-8);
+  assert.equal(metresPerPixel(lat,zoom+1),scale/2)
+ }
+});
+test('Un mapa local con ubicación admite giro, zoom y arrastre seguido sin recentrado',()=>{
+ const size={w:390,h:700},center={x:33050000,z:24300000};
+ const cam=planeCamera(center,size,16);
+ const anchor=cam.groundAt(124,368);
+ translateView(cam,[124,368],[192,418],.56,68);
+ const screen=cam.project(anchor);
+ assert.ok(Math.hypot(screen.x-192,screen.y-418)<.001);
+ translateView(cam,[192,418],[70,215]);
+ const moved=cam.project(anchor);
+ assert.ok(Math.hypot(moved.x-70,moved.y-215)<.001);
+ assert.equal(cam.state.yaw,68);
+ assert.notEqual(cam.state.x,center.x);
+ cam.move(center);
+ assert.deepEqual(cam.project(center),{x:195,y:350});
+ assert.equal(cam.state.yaw,68);
+ cam.move({yaw:90});
+ assert.ok(cam.project({...center,z:center.z-100}).x>195)
+});
+
 test('El pellizco normal y el desplazamiento a dos dedos no se interpretan como inclinación o giro',()=>{
  const a=[[100,100],[200,100]];
  assert.equal(pairIntent(a,[[99,101],[203,100]]),'');
  assert.equal(pairIntent(a,[[65,100],[220,130]]),'zoom');
  assert.equal(pairIntent(a,[[100,132],[200,132]]),'zoom');
  assert.equal(pairIntent(a,[[103,83],[197,117]]),'rotate');
+ assert.equal(pairIntent(a,[[103,83],[197,117]],'zoom'),'rotate');
+ assert.equal(pairIntent(a,[[65,100],[220,130]],'rotate'),'rotate');
  assert.equal(pairIntent(a,[[102,103],[111,102]]),'rebase')
 });
 
@@ -178,8 +207,16 @@ test('Dos punteros se procesan juntos, al levantar uno sigue el arrastre sin sal
  samePixel(cam,anchor,[144,391]);
  assert.ok(Math.abs(cam.state.dist-4200*100/Math.hypot(180,10))<.001);
  assert.equal(cam.state.yaw,-9);assert.equal(cam.state.tilt,45);
- send('pointerup',2,234,396);
- const here=cam.groundAt(54,386);
+ // A turn and a second pinch in the same gesture must not lock either degree of freedom.
+ send('pointermove',1,84,331);send('pointermove',2,204,451);frame();
+ assert.ok(cam.state.yaw>30&&cam.state.yaw<37);
+ samePixel(cam,anchor,[144,391]);
+ const before=cam.state.dist;
+ send('pointermove',1,54,301);send('pointermove',2,234,481);frame();
+ assert.ok(Math.abs(cam.state.dist-before*2/3)<.001);
+ samePixel(cam,anchor,[144,391]);
+ send('pointerup',2,234,481);
+ const here=cam.groundAt(54,301);
  send('pointermove',1,80,407);frame();
  samePixel(cam,here,[80,407]);
  send('pointerup',1,80,407);assert.equal(taps.length,0);
@@ -213,12 +250,22 @@ test('Metro incluye L3 y se combina con tranvía, Cercanías y autobuses',()=>{
  assert.deepEqual(groups.map(g=>g.id),['metro','tram','train','urban','regional']);
  assert.deepEqual(groups[0].items.map(l=>l.k),['L1','L2','L3']);
  const on=new Set(['L3','TR','C1']);
+ assert.deepEqual(setGroup(lines,k=>on.has(k),'metro'),['TR','C1']);
+ on.delete('L3');
  assert.deepEqual(setGroup(lines,k=>on.has(k),'metro'),['L2','L3','L1','TR','C1']);
  assert.deepEqual(setGroup(lines,()=>true,'metro'),['TR','C1','56','A1']);
  assert.deepEqual(setGroup(lines,()=>true,'metro',true),['L2','L3','L1']);
  for(const k of ['T0','T1'])assert.equal(groupKey({k,operator:'euskotren',mode:'rail'}),'topo');
  assert.equal(groupKey({k:'13',operator:'dbus',mode:'bus'}),'urban');
  assert.equal(groupKey({k:'E2',operator:'euskotren'}),'rail')
+});
+test('Gasteiz permite quitar un grupo parcial sin perder los demás y recuperarlo de una vez',()=>{
+ const lines=['TG1','TG2','A','B','L1','L2'].map(k=>({k,operator:'vg',mode:'bus'}));
+ assert.deepEqual(lineGroups(lines).map(g=>g.id),['tram','bei','urban']);
+ const keep=setGroup(lines,k=>k!=='B'&&k!=='L1','bei');
+ assert.deepEqual(keep,['TG1','TG2','L2']);
+ assert.deepEqual(setGroup(lines,k=>keep.includes(k),'bei'),['TG1','TG2','A','B','L2']);
+ assert.deepEqual(setGroup(lines,()=>true,'urban',true),['L1','L2'])
 });
 test('Las capas con menos puntos mantienen su turno junto a las más densas',()=>{
  assert.deepEqual(interleave([['P1','P2','P3'],[],['T1'],['C1','C2']]),['P1','T1','C1','P2','C2','P3']);

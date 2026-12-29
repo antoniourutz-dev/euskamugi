@@ -1,4 +1,4 @@
-import {lineGroups,setGroup,mainKeys} from './transit-groups.js';
+import {lineGroups,setGroup,groupButtons,mainKeys} from './transit-groups.js';
 import {urbanShell} from './urban-shell.js';
 import {cityClock} from './urban-clock.js';
 import {smallView,vitoriaUrl} from './city-view.js';
@@ -455,7 +455,7 @@ function applyLines(){
  fitSelection()
 }
 function fitSelection(){
- const list=drawn?.lines;
+ const list=drawn?.lines.filter(l=>drawn.set.has(l.k));
  fitPending=list?.some(l=>!l.paths.length);
  if(fitPending)return;
  if(list?.length===1)map.fit(net.paths[list[0].paths[0]]);
@@ -465,14 +465,16 @@ const picker=linePicker(applyLines);
 const linked=$('linkedLines30');
 linked.onclick=()=>{
  if(!net||!networkReady)return;
- if(linked.dataset.off==='true'){picker.set(Object.keys(net.lines));applyLines()}
- else picker.open()
+ picker.open()
 };
 const isTrain=op=>op?.startsWith('renfe_');
 const zoneList=()=>townPoints(active);
 const nearZone=p=>!zone||Math.hypot(p.x-zone.x,p.z-zone.z)<(zone.name==='Bilbao'||zone.name==='Donostia'?3600:1950);
 const sorted=(a,b)=>a.k.localeCompare(b.k,'es',{numeric:true});
 const match=(q,...fields)=>!q||norm(fields.join(' ')).includes(q);
+function clearHiddenSelection(){
+ if(selected?.k&&!picker.allows(selected.k)||selected?.lines&&!selected.lines.some(picker.allows))clearSelection()
+}
 function clearSelection(){
  selected=following=routeLine=null;showSelection()
 }
@@ -511,17 +513,17 @@ function rows27(items,title,more=true){
 }
 const expandedGroups=new Set();
 function lineCards(lines,q,filter){
- const list=q||operator?lines:Object.values(net.lines).filter(l=>!zone||lines.some(r=>r.k===l.k));
+ const list=lines,groups=lineGroups(Object.values(net.lines));
  const row=l=>'<div class="route" style="--c:'+l.color+'"><button class="lineName" data-code="'+esc(l.k)+'" aria-label="Ver '+esc(l.k+' · '+l.name)+'"><span class="pic">'+icon(l.mode,21)+'</span><span><b>'+esc(l.k)+'</b><small>'+esc(l.name||opName[l.operator])+'</small></span></button><button class="toggle" role="switch" aria-label="Mostrar '+esc(l.k)+'" aria-checked="'+picker.allows(l.k)+'" data-switch="'+esc(l.k)+'"></button></div>';
- const buttons='<div class="lineManage"><button data-set="primary">Principales</button><button data-set="all">Todas</button><button data-set="none">Ninguna</button></div>';
+ const buttons='<div class="lineManage"><button data-set="primary">Principales</button><button data-set="all">Todas</button><button data-set="none">Ocultar todas</button></div>';
  const sections=lineGroups(list).map(({id,label,ico,items})=>{
-  const count=items.filter(l=>picker.allows(l.k)).length;
+  const family=groups.find(g=>g.id===id).items;
+  const count=family.filter(l=>picker.allows(l.k)).length;
   const open=!!q||!!operator||expandedGroups.has(id);
   const title=esc(label);
   return '<section class="service30"><div class="group30">'+
-   '<button data-expand="'+id+'" aria-controls="group-'+id+'" aria-expanded="'+open+'">'+icon(ico,18)+'<span>'+title+'</span><small>'+count+'/'+items.length+'</small>'+icon('down',15)+'</button>'+
-   '<button data-onlygroup="'+id+'" aria-label="Solo '+title+'">Solo</button>'+
-   '<button class="toggle" role="switch" data-group="'+id+'" aria-label="Mostrar '+title+'" aria-checked="'+(count===items.length)+'" data-some="'+(count>0&&count<items.length)+'"></button></div>'+
+   '<button data-expand="'+id+'" aria-controls="group-'+id+'" aria-expanded="'+open+'">'+icon(ico,18)+'<span>'+title+'</span><small>'+count+'/'+family.length+'</small>'+icon('down',15)+'</button>'+
+   groupButtons(id,title,count)+'</div>'+
    '<div id="group-'+id+'" '+(open?'':'hidden')+'>'+(open?items.map(row).join(''):'')+'</div></section>'
  }).join('');
  const more=(!q&&!operator?'<details class="moreLines"><summary>Por operador</summary>'+filter+operators(list,q)+'</details>':'');
@@ -609,7 +611,7 @@ function drawFleet(reset){
   const nearby=stops.filter(p=>p.c===active&&nearZone(p));
   if(zone||q)for(const [x,z,name,area,lines] of net.lookup||[])if(nearZone({x,z}))nearby.push({name,area,lines});
   const nearLines=new Set(nearby.flatMap(p=>p.lines));
-  let lines=Object.values(net.lines).filter(l=>(solo||q||picker.allows(l.k))&&(!zone||nearLines.has(l.k))&&(!operator||l.operator===operator)&&(!solo||l.k===solo));
+  let lines=Object.values(net.lines).filter(l=>(tab==='lines'||solo||q||picker.allows(l.k))&&(!zone||nearLines.has(l.k))&&(!operator||l.operator===operator)&&(!solo||l.k===solo));
   const stopHit=nearby.filter(p=>match(q,p.name,p.area,p.lines.join(' ')));
   if(q){
    const found=new Set(stopHit.flatMap(s=>s.lines)),exact=lines.find(l=>norm(l.k)===q);
@@ -631,9 +633,9 @@ function drawFleet(reset){
   const shown=visible.filter(nearZone),n=shown.length,g=shown.filter(v=>v.gps).length;
   const off=!enabled.length&&!Object.keys(net.lines).some(picker.allows)&&!solo;
   linked.disabled=false;linked.dataset.off=String(off);
-  linked.querySelector('b').textContent=off?'Mostrar todas':'Elegir líneas';
+  linked.querySelector('b').textContent='Elegir líneas';
   $('linkedCount30').textContent=off?'Líneas apagadas':enabled.length+(enabled.length===1?' línea · ':' líneas · ')+n+(timeView.simulated?' en simulación':' en marcha');
-  $('urbanCount').textContent=off?'Líneas apagadas. Activa un grupo o pulsa «Mostrar todas».':timeView.simulated?n+' vehículos simulados · GTFS':n+' en servicio · '+g+' con posición publicada · '+(n-g)+' estimados';
+  $('urbanCount').textContent=off?'Líneas apagadas. Usa «Mostrar» en un grupo o elige «Principales».':timeView.simulated?n+' vehículos simulados · GTFS':n+' en servicio · '+g+' con posición publicada · '+(n-g)+' estimados';
   if(busy&&enabled.some(k=>!net.lines[k].paths.length))$('urbanCount').textContent='Cargando líneas seleccionadas…';
   selectionList=[];lineHeader();
   let s='';
@@ -745,17 +747,22 @@ $('urbanList').onclick=e=>{
  }
  const group=el.dataset.onlygroup||el.dataset.group;
  if(group){
+  solo=variant=null;
   picker.set(setGroup(Object.values(net.lines),picker.allows,group,!!el.dataset.onlygroup));
-  if(el.dataset.onlygroup){expandedGroups.add(group);operator='';zone=null;$('zone27').value='';$('line').value=''}
-  if(selected?.k&&!picker.allows(selected.k))clearSelection();
+  if(el.dataset.onlygroup){expandedGroups.clear();operator='';zone=null;$('zone27').value='';$('line').value=''}
+  if(el.dataset.group&&el.dataset.on==='true')expandedGroups.delete(group);
+  clearHiddenSelection();
   drawFleet(true);$('urbanList').querySelector((el.dataset.onlygroup?'[data-onlygroup="':'[data-group="')+group+'"]')?.focus({preventScroll:true});return
  }
  if(el.dataset.switch||el.dataset.set){
+  solo=variant=null;
+  if(el.dataset.set)expandedGroups.clear();
   if(el.dataset.switch)picker.toggle(el.dataset.switch);
   else if(el.dataset.set==='none')picker.set([]);
   else picker.set(el.dataset.set==='primary'?mainKeys(active):Object.keys(net.lines));
-  if(selected?.k&&!picker.allows(selected.k))clearSelection();
+  clearHiddenSelection();
   const id=el.dataset.switch;drawFleet(true);
+  if(el.dataset.set)$('urbanList').querySelector('[data-set="'+el.dataset.set+'"]')?.focus({preventScroll:true});
   if(id)Array.from($('urbanList').querySelectorAll('[data-switch]')).find(b=>b.dataset.switch===id)?.focus({preventScroll:true});
   return
  }
@@ -764,9 +771,9 @@ $('urbanList').onclick=e=>{
  if(el.hasAttribute('data-urban'))selectObject(selectionList[+el.dataset.urban])
 };
 let viewRequest=0,entryTicket;
-async function showCity(){
+async function showCity(keepPose=false){
  const n=++viewRequest;note(d3&&$('loading').hidden?'Preparando la ciudad 3D…':'');
- const err=await map.mode(active,d3);
+ const err=await map.mode(active,d3,keepPose);
  if(n!==viewRequest||mode!=='urban')return;
  if(err){d3=false;note('Modelo 3D no disponible. Mapa en 2D.')}else note('');
  drawFleet(true);
@@ -780,7 +787,7 @@ $('dim').onclick=()=>{
   trip3d=$('sky').hidden;
   map.journey(query.a,query.b,result.options[index],trip3d);monitor();return
  }
- auto2d=false;d3=!d3;showCity()};
+ auto2d=false;d3=!d3;showCity(true)};
 function openCity(c,startLayer=urbanLayers.kind){
  if(!towns.includes(c))return;
  if(c==='vg'){

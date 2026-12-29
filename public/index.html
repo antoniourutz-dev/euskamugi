@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101a29"><title>Gasteiz 3D 3.3 · Transporte público de Vitoria-Gasteiz</title>
+<meta name="theme-color" content="#101a29"><title>Gasteiz 3D 3.4 · Transporte público de Vitoria-Gasteiz</title>
 <link rel="modulepreload" href="/app.js">
 <link rel="modulepreload" href="/lib/three.module.min.js">
 <link rel="modulepreload" href="/lib/three.core.min.js">
@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gasteiz 3D">
 <link rel="stylesheet" href="/pwa.css"><link rel="stylesheet" href="/map29.css"><link rel="stylesheet" href="/map-position.css"><link rel="stylesheet" href="/lib/leaflet.css"><link rel="stylesheet" href="/mobile.css"><script defer src="/pwa.js"></script>
-<link rel="stylesheet" href="/zones.css">
+<link rel="stylesheet" href="/zones.css"><link rel="stylesheet" href="/map-tools.css">
 <script type="module" src="/zone-entry.js"></script>
 </head>
 <body>
@@ -45,11 +45,11 @@
   <div id="tabs"><button id="transportTab" aria-pressed="true">Transporte</button><button id="mobTab" aria-pressed="false">Movilidad<span id="mobNum" hidden></span></button></div>
   <div id="mobBody" hidden><div id="mobList"></div><button id="near" class="extra"><span data-icon="locate"></span>Cerca de mí</button></div>
   <div id="layerBody">
-   <div class="lineHeading"><h2>Líneas</h2><button id="none29" class="plain">Ninguna</button><button class="plain" id="showAll">Mostrar todas</button></div>
+   <div class="lineManage" role="group" aria-label="Líneas visibles"><button id="main29">Principales</button><button id="showAll">Todas</button><button id="none29">Ocultar todas</button></div>
    <div id="mainLines"></div>
-   <div class="extraRow"><button class="extra" id="openBus" aria-expanded="false"><span data-icon="bus"></span><b>Autobuses</b><span id="busCount"></span><span data-icon="down"></span></button></div>
+   <div class="family30" id="busFamily"><button id="openBus" data-expand="urban" aria-expanded="false" aria-controls="busList"><b>Autobuses</b><small id="busCount"></small><span data-icon="down"></span></button></div>
    <div id="busList" hidden></div>
-   <div class="summary"><span data-icon="radar"></span><div><b id="numActive">Cargando líneas…</b><small id="sync"></small></div><button id="alerts" class="icon" aria-label="Avisos de servicio" title="Avisos" data-icon="bell"></button></div>
+   <div class="summary"><span data-icon="radar"></span><div><b id="numActive" role="status">Cargando líneas…</b><small id="sync"></small></div><button id="alerts" class="icon" aria-label="Avisos de servicio" title="Avisos" data-icon="bell"></button></div>
   </div>
  </aside>
  <button class="surface" id="quickPlan" aria-label="Planificar ruta"><span data-icon="directions"></span>Ruta</button>
@@ -87,7 +87,11 @@
   <select id="light29" aria-label="Luz del mapa" title="Luz del mapa"><option value="day">☀ Día</option><option value="auto">Auto</option><option value="night">☾ Noche</option></select>
   <button class="surface" id="findMe" type="button" aria-label="Mi ubicación" title="Mi ubicación"></button>
    <button id="sights" class="surface" title="Vitoria en 3D · Lugares destacados" aria-label="Lugares destacados en 3D" data-icon="blocks"></button>
-  <button id="north" class="surface" title="Orientar al norte" aria-label="Orientar al norte"><span>N</span><svg width="26" height="26" viewBox="0 0 28 28"><path d="M14 1 22 17 14 14 6 17Z" fill="#ff6673"/><path d="m14 27 8-10-8-3-8 3Z" fill="#c6d7e8"/></svg></button>
+  <div class="surface bearing" role="group" aria-label="Orientación del mapa">
+   <button id="rotateLeft" title="Girar a la izquierda" aria-label="Girar a la izquierda" data-icon="leftTurn"></button>
+   <button id="north" title="Orientar al norte" aria-label="Orientar al norte"><span>N</span><svg width="26" height="26" viewBox="0 0 28 28"><path d="M14 1 22 17 14 14 6 17Z" fill="#ff6673"/><path d="m14 27 8-10-8-3-8 3Z" fill="#c6d7e8"/></svg></button>
+   <button id="rotateRight" title="Girar a la derecha" aria-label="Girar a la derecha" data-icon="rightTurn"></button>
+  </div>
   <div class="surface zoom"><button title="Acercar" aria-label="Acercar" id="closer" data-icon="plus"></button><button title="Alejar" aria-label="Alejar" id="far" data-icon="minus"></button></div>
   <div class="surface view"><button id="fit" title="Centrar la red" aria-label="Centrar la red" data-icon="focus"></button><button id="flat" title="Vista desde arriba" aria-label="Cambiar perspectiva">2D</button></div>
   <button id="full" aria-label="Pantalla completa" title="Pantalla completa" class="surface" data-icon="full"></button>

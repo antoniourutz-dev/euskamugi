@@ -22,21 +22,21 @@ export function translateView(cam,prev,next,scale=1,degrees=0){
  else cam.shift(prev[0]-next[0],prev[1]-next[1],true)
 }
 
-// Only a deliberate twist at the start of the gesture enables rotation.
-// A normal pinch or two-finger pan never changes pitch or bearing.
-export function pairIntent(first,current){
+// Ignore minor pinch jitter. A deliberate twist can begin at any point in a pan or pinch.
+export function pairIntent(first,current,mode=''){
  const start=span(first),end=span(current);
  if(Math.min(start,end)<16)return 'rebase';
  const delta=Math.abs(start-end),shift=separation(midpoint(first),midpoint(current));
- if(delta>Math.max(4,start*.065)||shift>9)return 'zoom';
- if(Math.abs(turn(first,current))>=11&&Math.min(start,end)>36)return 'rotate';
- return ''
+ const moving=delta>Math.max(4,start*.065)||shift>9;
+ if(mode==='rotate')return mode;
+ if(Math.min(start,end)>36&&Math.abs(turn(first,current))>=(moving||mode==='zoom'?16:11))return 'rotate';
+ return moving||mode==='zoom'?'zoom':''
 }
 
 export function twoFingers(cam,prev,next,tracking,w,h,rotate=false){
  const from=midpoint(prev),to=midpoint(next);
  if(Math.min(span(prev),span(next))<16)return;
- const scale=rotate?1:clamp(span(prev)/span(next),.2,5);
+ const scale=clamp(span(prev)/span(next),.2,5);
  const degrees=rotate?turn(prev,next):0;
  if(!tracking)return translateView(cam,from,to,scale,degrees);
  cam.move({yaw:cam.target.yaw+degrees,dist:cam.target.dist*scale},true);
@@ -54,10 +54,9 @@ export function mapGestures(el,cam,{tracking,draw,tap,hover,start,signal}){
   cancelAnimationFrame(pending);pending=0;
   const next=values();
   if(next.length===2){
-   const intent=mode||pairIntent(first,next);
+   const intent=pairIntent(first,next,mode);
    if(intent==='rebase'||span(next)<16){rebase();return}
    if(!intent)return;
-   if(!mode&&intent==='rotate'){previous=next;mode=intent;return}
    mode=intent;
    twoFingers(cam,previous,next,tracking(),origin.width,origin.height,mode==='rotate')
   }else if(next.length===1){

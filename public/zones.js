@@ -30,7 +30,7 @@ function loadStops(){
  })().catch(e=>{directory=null;throw e})
 }
 
-export function showBoard({point,zone,following=false,error,field='origin',other}={}){
+export function showBoard({point,zone,mapFirst=false,following=false,error,field='origin',other}={}){
  if(document.getElementById('zones'))return;
  const box=document.createElement('dialog');
  box.id='zones';box.setAttribute('aria-labelledby','zb-title');
@@ -38,6 +38,11 @@ export function showBoard({point,zone,following=false,error,field='origin',other
  <div class="zb-head"><h2 id="zb-title">${icon('wait',22)} Horarios por zona</h2>
   <button id="zb-close">${following?'Volver al vehículo':'Cerrar'} ${icon('x',18)}</button>
  </div>
+ <section id="zb-explore" hidden>
+  <div id="zb-free"></div>
+  <div class="zb-foot"><div><strong id="zb-area"></strong><small id="zb-count"></small></div>
+   <button id="zb-schedule">${icon('wait',18)} Ver horarios</button></div>
+ </section>
  <div class="zb-body">
   <div class="zb-side">
    <div class="zb-lookup">
@@ -53,6 +58,7 @@ export function showBoard({point,zone,following=false,error,field='origin',other
     <div class="zb-row"><small id="zb-nearby"></small>
     <select id="zb-range" aria-label="Radio de búsqueda"><option value="400">400 m</option><option value="900" selected>900 m</option><option value="2000">2 km</option></select></div>
    </div>
+   <button id="zb-wide" hidden>${icon('full',17)} Ver mapa completo</button>
    <details id="zb-mapbox" hidden><summary>Ver paradas en el mapa</summary><div id="zb-map" aria-label="Paradas cercanas"></div><small id="zb-mapnote"></small></details>
    <button id="zb-plan" hidden>${icon('directions',17)}<span></span></button>
   </div>
@@ -74,6 +80,7 @@ export function showBoard({point,zone,following=false,error,field='origin',other
  </div>`;
  const $=key=>box.querySelector('#zb-'+key),control=box.querySelector('.zb-controls');
  const say=(key,msg='')=>{ $(key).hidden=!msg;$(key).textContent=msg };
+ let free,exploring=0;
  let index,place,near=[],byKey=new Map(),lines=[],served,worker,map,observer;
  let day=local().day,now=true,ready=false,serial=0,seq=0,locating=0,limit=20,lastRead=0,timer,typing,loadAttempt=0;
  const today=()=>local().day;
@@ -101,7 +108,7 @@ export function showBoard({point,zone,following=false,error,field='origin',other
  };
  box.onclose=()=>{
   serial++;locating++;stopTimer();clearTimeout(typing);worker?.terminate();
-  observer?.disconnect();map?.remove();box.remove();
+  exploring++;free?.dispose();observer?.disconnect();map?.remove();box.remove();
   document.removeEventListener('visibilitychange',visibility);
   if(document.body.classList.contains('zoneOnly'))location.replace('/')
  };
@@ -164,7 +171,10 @@ export function showBoard({point,zone,following=false,error,field='origin',other
   $('plan').querySelector('span').textContent=field==='target'?'Usar como destino':p.gps?'Viajar desde mi ubicación':'Viajar desde aquí';
   $('range').value=p.centre?'2000':'900';
   for(const b of $('quick').children)b.setAttribute('aria-pressed',String(!!p.centre&&p.c===b.dataset.city));
-  reset(false);if(index)area()
+  $('wide').hidden=false;
+  reset(false);
+  if(mapFirst&&p.gps){mapFirst=false;explore()}
+  if(index)area()
  }
  function travel(p,as,until){
   const next=p.c||p.key?p:{...p,c:town(p.x,p.z)};
@@ -185,7 +195,7 @@ export function showBoard({point,zone,following=false,error,field='origin',other
   $('nearby').textContent=near.length+(near.length===1?' parada en':' paradas en');
   $('mapbox').hidden=false;
   markers=null;
-  if($('mapbox').open)drawMap();else{observer?.disconnect();map?.remove();map=null}
+  if($('mapbox').open&&$('explore').hidden)drawMap();else{observer?.disconnect();map?.remove();map=null}
   served=null;lines=[];reselect(place.key);
   control.hidden=!near.length;
   if(!near.length){
@@ -321,12 +331,53 @@ export function showBoard({point,zone,following=false,error,field='origin',other
  };
  let markers,mapped;
  function highlight(){
-  markers?.(mapped||near,stop.value)
+  const items=mapped||near;
+  markers?.(items,stop.value);
+  if(!$('explore').hidden){
+   $('count').textContent=(index?items.length+(items.length===1?' parada':' paradas')+' en '+distance(+$('range').value):'Buscando paradas…')+
+    (place.gps?' · Precisión de '+distance(Math.ceil(place.accuracy)):'');
+   free?.update(items,stop.value)
+  }
  }
+ // The position opens immediately, even while the stop index and timetables are loading.
+ async function explore(){
+  const token=++exploring;
+  drawing++;observer?.disconnect();map?.remove();map=markers=null;
+  $('area').textContent=zoneTitle(place);
+  $('title').textContent=place.gps?'Mi ubicación':'Mapa de paradas';
+  $('explore').hidden=false;box.classList.add('exploring');
+  $('free').textContent='Preparando el mapa…';
+  highlight();
+  try{
+   const [{freeMap}]=await Promise.all([import('./free-map.js'),import('./lib/leaflet.js')]);
+   if(!box.open||token!==exploring)return;
+   free=freeMap($('free'),window.L,place,+$('range').value,key=>{
+    if(!byKey.has(key))return;
+    stop.value=key;page();backToBoard(true)
+   });
+   highlight()
+  }catch{
+   if(token===exploring)$('free').textContent='No se ha podido abrir el mapa. Puedes consultar los horarios.'
+  }
+ }
+ function backToBoard(chosen=false){
+  exploring++;free?.dispose();free=null;
+  box.classList.remove('exploring');$('explore').hidden=true;
+  $('title').innerHTML=icon('wait',22)+' Horarios por zona';
+  if($('mapbox').open&&index)drawMap();
+  const focus=chosen?stop:$('wide');
+  focus.focus({preventScroll:true});focus.scrollIntoView({block:'nearest'})
+ }
+ $('wide').onclick=explore;
+ $('schedule').onclick=()=>backToBoard();
+ box.oncancel=e=>{
+  if($('explore').hidden)return;
+  e.preventDefault();if(!free?.dismiss())backToBoard()
+ };
  let drawing=0;
  async function drawMap(){
   const token=++drawing;
-  if(!place||!index)return;
+  if(!place||!index||!$('explore').hidden)return;
   try{
    await import('./lib/leaflet.js');
    if(token!==drawing||!box.open||!$('mapbox').open)return;

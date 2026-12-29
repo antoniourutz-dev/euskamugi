@@ -1,4 +1,5 @@
 import {atHome,homeView,smallView,viewOffset} from './city-view.js';
+import {lineGroups,setGroup,groupButtons} from './transit-groups.js';
 import {locateButton,positionPin,locationPreview,readPosition,openBoard,imprecise} from './map-position.js';
 import {neutral} from './follow-view.js';
 import {cameraHTML,syncCameras,disposeCamera} from './camera-images.js';
@@ -44,7 +45,7 @@ function tell(msg){
   $('notice').hidden=false;setText('notice',msg);clearTimeout(tipTimer);tipTimer=setTimeout(()=>$('notice').hidden=true,3500)
 }
 function refreshClips(){
- occluded=['advisor','journey','quickPlan','cancelMark','returnPlan','layers','expand','modes','reason','right','panel','navigation','quickMob','mobileInfo','legend','touchFly','playback'].filter(id=>!$(id).hidden).map(id=>$(id).getBoundingClientRect()).filter(b=>b.width).map(b=>[b.left-5,b.top-4,b.width+10,b.height+8]);
+ occluded=['advisor','journey','quickPlan','cancelMark','returnPlan','layers','expand','modes','reason','right','panel','navigation','quickMob','mobileInfo','legend','touchFly','playback'].filter(id=>!$(id).hidden).flatMap(id=>id==='right'?[...$(id).children]:[$(id)]).map(el=>el.getBoundingClientRect()).filter(b=>b.width).map(b=>[b.left-5,b.top-4,b.width+10,b.height+8]);
 }
 function offset(){
  return viewOffset(innerWidth,innerHeight,$('layers').offsetWidth,$('panel').offsetWidth,mode==='sim')
@@ -140,7 +141,7 @@ function showMyPosition(p){
  if(!inside||follow||plan?.open)return locationPreview(p,follow);
  close(false);
  if(compact())collapse(true);
- cam.move({...neutral,...offset(),x:p.x,z:p.z,dist:clamp((p.accuracy||0)*5,610,7800),tilt:27});
+ cam.move({...neutral,...offset(),x:p.x,z:p.z,dist:clamp((p.accuracy||0)*5,610,7800),tilt:27},true);
  dirty()
 }
 function openPanel(p){
@@ -191,10 +192,26 @@ function saveLines29(){
    localStorage.setItem('map29-lines-vg',JSON.stringify([...filter].map(k=>k==='A'||k==='B'?'BEI '+k:k)))
   }catch{}
 }
-function toggle(k){
- if(filter.has(k))filter.delete(k);else filter.add(k);
- if(pick?.k===k&&!filter.has(k))close(false);
+let groupLines=[],families=[];
+function expandFamily(id,open){
+ const button=$('layerBody').querySelector('[data-expand="'+id+'"]');
+ if(!button)return;
+ button.setAttribute('aria-expanded',String(open));
+ $(button.getAttribute('aria-controls')).hidden=!open
+}
+function applyFilter(keys,bulk=false){
+ filter=new Set(keys);
+ if(bulk)for(const {id,items} of families){
+  const show=items.some(l=>filter.has(l.k));
+  if(!show||id!=='urban')expandFamily(id,show)
+ }
+ if(pick?.k&&!filter.has(pick.k)||pick?.sid&&!net.stops[pick.sid]?.lines.some(k=>filter.has(k)))close(false);
  saveLines29();lineState()
+}
+function toggle(k){
+ const next=new Set(filter);
+ if(next.has(k))next.delete(k);else next.add(k);
+ applyFilter(next)
 }
 function renderLayers(){
  extra=Object.keys(net.lines).filter(k=>!primary.includes(k)).sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
@@ -203,16 +220,27 @@ function renderLayers(){
   const sub=main?nameOf(net,k):'';
   return '<div class="route" style="--c:'+colors[k]+'"><button class="lineName" data-line="'+esc(k)+'"><span class="pic">'+(main?icon(type(k)):esc(lineLabel(k)))+'</span><span><b>'+esc(main?lineLabel(k):nameOf(net,k))+'</b><small '+(main?'':'data-count="'+esc(k)+'"')+'>'+esc(sub)+'</small></span></button><button class="toggle" role="switch" aria-label="Mostrar '+esc(lineLabel(k))+'" aria-checked="'+filter.has(k)+'" data-toggle="'+esc(k)+'"></button></div>'
  };
- $('mainLines').innerHTML=[['Tranvía',['TG1','TG2']],['Bus eléctrico · BEI',['A','B']]].map(([label,keys])=>
-  '<div class="family30">'+label+'</div>'+keys.filter(k=>net.lines[k]).map(k=>row(k,true)).join('')).join('');
+ groupLines=Object.keys(net.lines).map(k=>({k,operator:'vg',mode:'bus'}));
+ families=lineGroups(groupLines);
+ $('mainLines').innerHTML=families.filter(g=>g.id!=='urban').map(({id,label,items})=>
+  '<div class="family30"><button data-expand="'+id+'" aria-controls="lines-'+id+'" aria-expanded="true"><b>'+label+'</b><small id="'+id+'Count"></small>'+icon('down',15)+'</button>'+
+  groupButtons(id,label,0)+'</div><div id="lines-'+id+'">'+items.map(l=>row(l.k,true)).join('')+'</div>').join('');
+ $('busFamily').hidden=!extra.length;
+ if(!$('busFamily').querySelector('[data-group]'))$('busFamily').insertAdjacentHTML('beforeend',groupButtons('urban','Autobuses',0));
  $('busList').innerHTML=extra.map(k=>row(k,false)).join('');
+ for(const {id,items} of families)if(!items.some(l=>filter.has(l.k)))expandFamily(id,false);
  lineState()
 }
 function lineState(){
  for(let b of document.querySelectorAll('[data-toggle]'))b.setAttribute('aria-checked',String(filter.has(b.dataset.toggle)));
- const num=extra.filter(k=>filter.has(k)).length;
- setText('busCount',num?num+' de '+extra.length:extra.length+' líneas');
- setText('showAll',filter.size===Object.keys(net.lines).length?'Solo principales':'Mostrar todas');
+ for(const {id,label,items} of families){
+  const count=items.filter(l=>filter.has(l.k)).length;
+  const btn=$('layerBody').querySelector('[data-group="'+id+'"]');
+  setText((id==='urban'?'bus':id)+'Count',count+'/'+items.length);
+  btn.dataset.on=String(!!count);
+  btn.textContent=count?'Ocultar':'Mostrar';
+  btn.setAttribute('aria-label',btn.textContent+' '+label)
+ }
  lastSecond=-1;dirty();
 }
 function renderSearch(){
@@ -397,7 +425,7 @@ function info(){
  '<p>Relieve adaptado de Mapzen Terrain Tiles. EU-DEM, información de Copernicus financiada por la Unión Europea. GMTED2010 y SRTM del USGS. ETOPO1 de NOAA.</p><p>Cartografía © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap y colaboradores</a> vía Geofabrik. <a href="/data/city.json" target="_blank">Base derivada ODbL 1.0</a>. Las alturas sin cota se han estimado. <a href="/lib/three-LICENSE.txt" target="_blank">Three.js</a>, <a href="/lib/fflate-LICENSE.txt" target="_blank">fflate</a> y <a href="/lib/manrope-LICENSE.txt" target="_blank">Manrope</a>.</p><button class="action" data-help="1">Ver controles</button>')
 }
 function help(){
- showModal('Controles del mapa','<p>Selecciona un vehículo para seguirlo. Arrastra para girar e inclinar la cámara. Usa Mayús y arrastra, desliza dos dedos o pulsa las flechas para desplazar el encuadre. Recentrar devuelve el vehículo al centro. Para salir pulsa Dejar de seguir.</p><h3>Ratón y pantalla táctil</h3>'+metric('Mover el mapa','Arrastrar')+metric('Acercar o alejar','Rueda o pellizco')+metric('Girar','Gira dos dedos sin separarlos')+metric('Inclinar','Botón derecho o al seguir')+metric('Volver a la red completa',icon('focus',18))+'<h3>Vuelo libre</h3>'+metric('Desplazarse','W A S D o flechas')+metric('Girar','Q / E')+metric('Ascender y descender','R / F')+metric('Inclinar','Z / X')+metric('Acelerar','Mayús')+metric('Buscar','/')+metric('Centrar la red','Inicio')+metric('Salir','Esc'))
+ showModal('Controles del mapa','<p>Selecciona un vehículo para seguirlo. Arrastra para girar e inclinar la cámara. Usa Mayús y arrastra, desliza dos dedos o pulsa las flechas para desplazar el encuadre. Recentrar devuelve el vehículo al centro. Para salir pulsa Dejar de seguir.</p><h3>Transporte</h3><p>Ocultar apaga un grupo completo. Mostrar lo enciende y Solo deja visible ese grupo.</p><h3>Ratón y pantalla táctil</h3>'+metric('Mover el mapa','Arrastrar')+metric('Acercar o alejar','Rueda o pellizco')+metric('Girar','Dos dedos o flechas de la brújula')+metric('Inclinar','Botón derecho o al seguir')+metric('Volver a la red completa',icon('focus',18))+'<h3>Vuelo libre</h3>'+metric('Desplazarse','W A S D o flechas')+metric('Girar','Q / E')+metric('Ascender y descender','R / F')+metric('Inclinar','Z / X')+metric('Acelerar','Mayús')+metric('Buscar','/')+metric('Centrar la red','Inicio')+metric('Salir','Esc'))
 }
 function alerts(){
  const items=idx?.alerts||[];
@@ -405,13 +433,20 @@ function alerts(){
 }
 function bind(){
  $('collapse').onclick=()=>collapse(true);$('expand').onclick=()=>{if(compact()&&pick)close(false);collapse(false)};
- $('none29').onclick=()=>{filter.clear();if(pick)close(false);saveLines29();lineState()};
-  $('showAll').onclick=()=>{filter=new Set(filter.size===Object.keys(net.lines).length?primary:Object.keys(net.lines));if(pick?.k&&!filter.has(pick.k))close(false);saveLines29();lineState()};
- $('openBus').onclick=()=>{
-  const list=$('busList');list.hidden=!list.hidden;$('openBus').setAttribute('aria-expanded',String(!list.hidden));
-  if(!list.hidden)$('layerBody').scrollTop=$('openBus').offsetTop-$('layerBody').offsetTop-8;
-  refreshClips()
- };
+ $('none29').onclick=()=>applyFilter([],true);
+ $('main29').onclick=()=>applyFilter(primary.filter(k=>net.lines[k]),true);
+ $('showAll').onclick=()=>applyFilter(Object.keys(net.lines),true);
+ $('layerBody').addEventListener('click',e=>{
+  const b=e.target.closest('[data-group],[data-onlygroup],[data-expand]');
+  if(!b)return;
+  if(b.dataset.expand){
+   const open=b.getAttribute('aria-expanded')!=='true';
+   expandFamily(b.dataset.expand,open);
+   if(open&&b.id==='openBus')$('layerBody').scrollTop=b.offsetTop-$('layerBody').offsetTop-60;
+   refreshClips();return
+  }
+  applyFilter(setGroup(groupLines,k=>filter.has(k),b.dataset.group||b.dataset.onlygroup,!!b.dataset.onlygroup),true)
+ });
  $('query').oninput=$('query').onfocus=renderSearch;
  $('query').onkeydown=e=>{if(e.key==='Enter')$('results').querySelector('button')?.click();if(e.key==='Escape'){e.preventDefault();$('query').value='';$('query').blur();renderSearch();e.stopPropagation()}};
  locationDot=positionPin($('map'));
@@ -540,6 +575,8 @@ function updatePositions(){
    fleet=allFleet.filter(v=>filter.has(v.t.k));
 }
 function loop(time){
+ // The full-screen local map covers this canvas. Keep the clock but skip the 3D draw.
+ if($('zones')?.classList.contains('exploring')){requestAnimationFrame(loop);return}
  const elapsedTime=(time-lastFrame)*.001,dt=clamp(elapsedTime,.001,.2);lastFrame=time;
  if(mode==='sim'){if(playing)simTime=(simTime+Math.max(0,elapsedTime)*speed)%86400;now=simTime}
  else now=local().time;

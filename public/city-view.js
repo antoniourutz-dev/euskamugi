@@ -22,11 +22,15 @@ export function atHome(target,initial){
  return !!initial&&['x','z','yaw','tilt','dist'].every(key=>Math.abs(target[key]-initial[key])<.001)
 }
 
+// Web Mercator ground resolution for a 256 px tile, measured at the camera centre.
+export const metresPerPixel=(lat,zoom)=>156543.033928*Math.cos(lat*Math.PI/180)/2**zoom;
+export const zoomAtScale=(lat,scale)=>Math.log2(metresPerPixel(lat,0)/scale);
+
 export function urbanLayout(w,h){
  const $=id=>document.getElementById(id);
  if($('cityHud').hidden)return {left:0,right:0,offset:{ox:0,oy:0},clips:[[12,10,Math.min(w-80,360),53],[w-63,12,60,254],[w-290,h-24,290,24]]};
  const left=$('side').offsetWidth,right=$('urbanSelection').offsetWidth,sim=document.body.classList.contains('sim');
- const clips=['side','expand','modes','navigation','quickPlan','quickMob','sky28','right','urbanSelection','legend','credit','mapKey28','playback'].map(id=>$(id).getBoundingClientRect()).filter(b=>b.width&&b.height).map(b=>[b.left-5,b.top-4,b.width+10,b.height+8]);
+ const clips=['side','expand','modes','navigation','quickPlan','quickMob','sky28','right','urbanSelection','legend','credit','mapKey28','playback'].flatMap(id=>id==='right'?[...$(id).children]:[$(id)]).map(el=>el.getBoundingClientRect()).filter(b=>b.width&&b.height).map(b=>[b.left-5,b.top-4,b.width+10,b.height+8]);
  return {left,right,offset:viewOffset(w,h,left,right,sim),sim,clips}
 }
 export const cityUrl=c=>c==='vg'?'/':'/viaje.html?ciudad='+c;

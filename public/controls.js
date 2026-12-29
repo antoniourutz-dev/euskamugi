@@ -9,6 +9,8 @@ export function controls(cam,map,{pick,reset,dirty,tracking,recenter,describe,cl
  function hideTip(){tip.hidden=true}
  function click(id,cb){$(id).onclick=()=>{hideTip();cb();dirty()}}
  click('closer',()=>cam.zoom(.72));click('far',()=>cam.zoom(1/.72));
+ click('rotateLeft',()=>cam.move({yaw:cam.target.yaw-30}));
+ click('rotateRight',()=>cam.move({yaw:cam.target.yaw+30}));
  click('north',()=>cam.move({yaw:Math.round(cam.target.yaw/360)*360}));
  click('flat',()=>cam.move({tilt:cam.target.tilt<5?47:0}));
  $('fit').onclick=()=>{if(tracking())return recenter();toggle(false);reset()};

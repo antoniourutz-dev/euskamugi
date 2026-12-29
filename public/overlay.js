@@ -147,7 +147,7 @@ export function cartography(cam,city,net,mob,custom=null){
   if(custom&&(!scale||document.getElementById('cityHud').hidden))return;
   const meters=[5,10,20,50,100,200,300,500,1000,2000].find(m=>zoom*m>=50)||2000;
   scale.textContent=meters>=1000?meters/1000+' km':meters+' m';scale.style.width=clamp(meters*zoom,44,140)+'px';
-  document.querySelector('#north svg').style.transform='rotate('+(-cam.state.yaw)+'deg)';
+  document.querySelector('#north svg').style.transform='rotate('+cam.state.yaw+'deg)';
   if(!custom)document.querySelector('#flat').textContent=cam.state.tilt<5?'3D':'2D'
  }
  function renderLabels(boxes){

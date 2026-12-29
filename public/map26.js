@@ -1,5 +1,6 @@
 import {positionLayer,positionZoom,locationPreview,imprecise} from './map-position.js';
-import {urbanLayout} from './city-view.js';
+import {urbanLayout,zoomAtScale,metresPerPixel} from './city-view.js';
+import {project} from './network.js';
 import {leafletFollow} from './follow-view.js';
 import {landscape} from './relief29.js';
 import {arrange} from './pins28.js';
@@ -35,11 +36,17 @@ export function chart({select,pick,chooseCity}){
  });
  const route=L.layerGroup().addTo(map),markers=L.layerGroup().addTo(map),floats=L.layerGroup().addTo(map),moving=new Map();
  let offset={ox:0,oy:0};
+ // A hidden Leaflet pane can retain the dimensions from before a phone rotation.
+ // Measure the visible element before computing offsets, even on the first setView.
  function layout2D(){
-  const {x,y}=map.getSize();
-  offset=urbanLayout(x,y).offset
+  const el=map.getContainer(),w=el.clientWidth,h=el.clientHeight;
+  if(!w||!h)return;
+  const cached=map.getSize();
+  if(w!==cached.x||h!==cached.y)map.invalidateSize({animate:false});
+  offset=urbanLayout(w,h).offset
  }
- const tracker=leafletFollow(map,()=>offset),pinPosition=positionLayer(map,L);
+ map.once('load',()=>map.invalidateSize({animate:false}));
+ const tracker=leafletFollow(map,()=>offset),pinPosition=positionLayer(map,L,p=>locationPreview(p,!!frame.follow));
  let here,all,view,scene,trip,requested=0,c,frame={vehicles:[],stops:[]};
  map.on('click',e=>pick(e.latlng));
  function extent(points,zoom=16){
@@ -205,23 +212,41 @@ export function chart({select,pick,chooseCity}){
  function resize(){
   if(scene)scene.resize();
   else if(!$('land').hidden){
-   map.invalidateSize({pan:false});layout();
+   map.invalidateSize({animate:false});layout();
    if(!c&&(view||all))extent(view||all,view?17:16)
   }
  }
  new ResizeObserver(resize).observe($('chart'));
- async function mode(code,d3){
+ let lastBearing;
+ function switchPose(){
+  if(!here||!c||town(here.x,here.z)!==c||frame.follow||trip)return;
+  if(scene){
+   const pose=scene.pose();
+   lastBearing={yaw:pose.yaw,tilt:pose.tilt};
+   return {...pose,zoom:zoomAtScale(ll(pose)[0],pose.scale)}
+  }
+  if($('land').hidden||map.getZoom()==null)return;
+  layout2D();
+  const {x:w,y:h}=map.getSize();
+  const {lat,lng}=map.containerPointToLatLng([w/2+offset.ox,h/2+offset.oy]);
+  const [x,z]=project(lng,lat);
+  if(town(x,z)!==c)return;
+  return {x,z,scale:metresPerPixel(lat,map.getZoom()),...lastBearing}
+ }
+ async function mode(code,d3,keepPose=false){
   const n=++requested;
   if(scene&&code===c&&d3){
    $('dim').hidden=false;$('dim').textContent='2D';
    scene.resize();scene.paint(frame);scene.center(true);await scene.ready;return
   }
+  const pose=keepPose&&code===c?switchPose():null;
+  if(c!==code)lastBearing=null;
   scene?.dispose();scene=null;c=code;clear();
   $('land').hidden=!!d3;$('sky').hidden=!d3;$('turn').hidden=!d3;
   $('dim').hidden=!c;$('dim').textContent=d3?'2D':'3D';
   if(!d3){
    map.invalidateSize({pan:false});layout2D();
-   if(c){focus(townCentre(c),c==='ar'?14.8:13.6);paint(frame,true)}
+   if(c){focus(pose||townCentre(c),pose?.zoom??(c==='ar'?14.8:13.6));paint(frame,true)}
    return
   }
   try{
@@ -234,7 +259,9 @@ export function chart({select,pick,chooseCity}){
    }
    scene=module.skyView(c,city,select,tint);
    if(here)scene.locate(here);
-   scene.paint(frame);await scene.ready
+   scene.paint(frame);
+   if(pose)scene.restore(pose);
+   await scene.ready
   }catch(e){if(n===requested){await mode(c,false);return e}}
  }
  function center(){
@@ -248,6 +275,8 @@ export function chart({select,pick,chooseCity}){
  $('in').onclick=()=>scene?scene.zoom(.7):map.zoomIn();
  $('out').onclick=()=>scene?scene.zoom(1.4):map.zoomOut();
  $('turn').onclick=()=>scene?.turn();
+ $('rotateLeft').onclick=()=>scene?.turn(-30);
+ $('rotateRight').onclick=()=>scene?.turn(30);
  $('north').onclick=()=>scene?.north();
  $('viewAll').onclick=center;
  function locate(p,tracking){

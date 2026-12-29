@@ -48,7 +48,7 @@ export function networkMap({get,atlas}){
   }).addTo(map);
   labels=L.layerGroup().addTo(map);dots=L.layerGroup().addTo(map);route=L.layerGroup().addTo(map);other=L.layerGroup().addTo(map);
   tracker=leafletFollow(map);
-  const mark=positionLayer(map,L);
+  const mark=positionLayer(map,L,p=>locationPreview(p,following));
   cancelLocation=locateButton($('geo').parentElement,p=>{
    if(following||imprecise(p))return locationPreview(p,following);
    mark(p);

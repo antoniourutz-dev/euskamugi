@@ -15,9 +15,9 @@ export function urbanShell({fold,localPlan,edit,map,select,openLayer,showFleet})
  }
  $('dismiss').onclick=()=>details.close();
  $('help').onclick=$('info').onclick=()=>modal('Controles del mapa',
-  '<p>Arrastra con un dedo para mover el plano. Separa o junta dos dedos para ampliar o alejar. Para girar, empieza girando ambos dedos sin separarlos.</p>'+
+  '<p>Arrastra con un dedo para mover el plano. Separa o junta dos dedos para ampliar o alejar. Gira con dos dedos o con las flechas de la brújula. Pulsa N para volver al norte.</p>'+
   '<h3>Seguir un vehículo</h3><p>Toca su etiqueta. Con un dedo puedes girar e inclinar la cámara, con dos puedes cambiar el encuadre. Pulsa Recentrar para volver al vehículo.</p>'+
-  '<h3>Transporte</h3><p>Elige una línea o activa varias con los interruptores. El modo En vivo combina posiciones publicadas y estimaciones. La simulación utiliza los horarios sin retrasos ni GPS.</p>');
+  '<h3>Transporte</h3><p>Ocultar apaga un grupo completo. Mostrar lo enciende y Solo deja visible ese grupo. Toca su nombre para elegir líneas. El modo En vivo combina posiciones publicadas y estimaciones. La simulación utiliza los horarios sin retrasos ni GPS.</p>');
  $('sights').onclick=()=>{
   const places=highlights.filter(p=>p.c===city);
   modal(codes[city]+' en 3D','<div class="cityPlaces">'+places.map((p,i)=>'<button data-idx="'+i+'">'+icon('pin',17)+esc(p.name)+'</button>').join('')+'</div>');

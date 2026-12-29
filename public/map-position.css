@@ -101,3 +101,23 @@ dialog.positionPreview[open]{display:block}
  body.inspect #right{max-height:calc(100dvh - 110px)}
  body.sim #right{bottom:auto}
 }
+
+.leaflet-marker-icon.pointHere>span{
+ position:absolute;display:flex;align-items:center;justify-content:center;top:17px;left:-60px;min-height:44px;
+ width:120px;color:#dcfff8;background:#103448;border:1px solid #539ba9;border-radius:12px;
+ font:750 14px Manrope,system-ui,sans-serif;pointer-events:auto;box-shadow:0 3px 14px #06182838
+}
+.leaflet-marker-icon.pointHere:focus-visible span{outline:3px solid #ffd389}
+@media(max-width:760px),(max-height:510px){
+ #viewer>.locationInfo,.urbanMode #chart>.locationInfo{
+  right:auto;left:12px;transform:none;max-width:calc(100% - 112px);
+  font-size:.8rem;line-height:1.35;padding:9px 10px
+ }
+ #viewer>.locationInfo{bottom:calc(var(--tools,100px) + 4px)}
+ .urbanMode #chart>.locationInfo{top:auto;bottom:calc(88px + env(safe-area-inset-bottom))}
+ .urbanMode.sim #chart>.locationInfo{bottom:calc(154px + env(safe-area-inset-bottom))}
+}
+@media(max-height:510px){
+ .urbanMode #chart>.locationInfo,.urbanMode.sim #chart>.locationInfo,#viewer>.locationInfo{top:auto;bottom:calc(88px + env(safe-area-inset-bottom));max-width:calc(100% - 195px)}
+ body.sim #viewer>.locationInfo{bottom:var(--tools,100px)}
+}

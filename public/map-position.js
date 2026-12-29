@@ -51,7 +51,7 @@ export function locateButton(root,show){
    if(id!==serial)return;
    const note=await show(p);
    if(id!==serial)return;
-   const precision=p.accuracy?' · Precisión de '+(p.accuracy<1000?Math.ceil(p.accuracy)+' m':(p.accuracy/1000).toLocaleString('es-ES',{maximumFractionDigits:1})+' km'):'';
+   const precision=p.accuracy?' · Precisión de '+(p.accuracy<1000?Math.ceil(p.accuracy)+'\u00a0m':(p.accuracy/1000).toLocaleString('es-ES',{maximumFractionDigits:1})+'\u00a0km'):'';
    say(note===false?'':(note||'Tu ubicación')+precision)
   }catch(err){
    if(id===serial){say('');await openBoard({error:err?.message||'No se pudo mostrar la ubicación.'})}
@@ -75,13 +75,20 @@ export function positionPin(el){
   remove(){dot.remove()}
  }
 }
-export function positionLayer(map,L){
- let marker,radius;
+export function positionLayer(map,L,explore){
+ let marker,radius,current;
  return p=>{
+  current=p;
   const at=[p.lat,p.lng];
   if(!marker){
    radius=L.circle(at,{interactive:false,weight:1,color:'#1763df',opacity:.45,fillOpacity:.11,radius:1}).addTo(map);
-   marker=L.marker(at,{icon:L.divIcon({className:'pointHere',html:'<div class="whereAmI"></div>',iconAnchor:[0,0],iconSize:[0,0]}),title:'Mi ubicación',keyboard:false,interactive:false,zIndexOffset:3000}).addTo(map)
+   const html='<div class="whereAmI"></div>'+(explore?'<span>Explorar zona</span>':'');
+   marker=L.marker(at,{icon:L.divIcon({className:'pointHere',html,iconAnchor:[0,0],iconSize:[0,0]}),
+    title:explore?'Mi ubicación · Explorar zona y girar el mapa':'Mi ubicación',keyboard:!!explore,interactive:!!explore,zIndexOffset:3000}).addTo(map);
+   if(explore){
+    marker.on('click',()=>explore(current));
+    marker.on('keydown',e=>{if(['Enter',' '].includes(e.originalEvent.key)){e.originalEvent.preventDefault();explore(current)}})
+   }
   }
   radius.setLatLng(at);radius.setRadius(p.accuracy||0);
   marker.setLatLng(at)
@@ -100,4 +107,4 @@ export async function openBoard(options={}){
  }catch{window.alert('No se pudieron abrir los horarios. Comprueba la conexión e inténtalo de nuevo.')}
  return false
 }
-export const locationPreview=(point,following=false)=>openBoard({point,following});
+export const locationPreview=(point,following=false)=>openBoard({point,following,mapFirst:true});
