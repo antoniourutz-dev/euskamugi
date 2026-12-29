@@ -157,3 +157,29 @@ for(const [city,spot] of [['bi','San Mamés'],['ss','Anoeta']]){
   assert.ok(!paths.some(p=>p.includes('/gtfs')||p.includes('entry-')||p.includes('walk-'+(city==='ss'?'bi':'ss'))))
  })
 }
+
+test('Entre ciudades conserva los enlaces y pide las previsiones sin volver a descargar cada GTFS',async t=>{
+ const paths=[];
+ let result;
+ t.after(()=>{delete globalThis.self});
+ globalThis.self={postMessage(data){result=data}};
+ t.mock.method(globalThis,'fetch',async path=>{
+  paths.push(path);
+  return path.startsWith('/data/')?new Response(readFileSync('public'+path)):new Response(null,{status:503})
+ });
+ const day=JSON.parse(readFileSync('public/data/regional-la_union.json')).dates[2];
+ t.mock.method(Date,'now',()=>Date.parse(day.slice(0,4)+'-'+day.slice(4,6)+'-'+day.slice(6)+'T10:00:00Z'));
+ const q={kind:'plan',a:townCentre('vg'),b:townCentre('bi'),id:91,day,time:12*3600,now:false,pref:'fast',margin:10};
+ await handle(q);
+ assert.equal(result.kind,'plan');
+ assert.ok(result.options.some(o=>o.legs.some(l=>l.regional&&l.op==='la_union')));
+ assert.ok(paths.some(p=>p.endsWith('tuvisa/trip_updates')));
+ assert.ok(paths.some(p=>p.endsWith('interurban/salidas')));
+ assert.ok(!paths.some(p=>p.includes('/gtfs')));
+ const {options}=result;
+ paths.length=0;
+ await handle({...q,options,kind:'watch'});
+ assert.equal(result.tracking.length,options.length);
+ await handle({...q,id:92,pref:'walk'});
+ assert.ok(!paths.some(p=>/walk-bi|streets\.json/.test(p)),'changing preferences should reuse the street network')
+});

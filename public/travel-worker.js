@@ -41,7 +41,7 @@ async function program(op,day,useCalendar=false){
  try{stored=await (await (await caches.open('gasteiz3d-journey-v2')).match(url))?.json()}catch{}
  d=supports(stored,op,day)?stored:await json(url);
  const today=local().day;
- // A local search can use the full published calendar immediately. Only
+ // A route search can use the full published calendar immediately. Only
  // expired/missing operators need to rebuild a GTFS feed before routing.
  if(!supports(d,op,day)||(!useCalendar&&(d.day||d.start)<(op==='vg'?dateStep(today,-1):today)&&navigator.onLine!==false)){
   try{
@@ -200,15 +200,15 @@ async function load(q,withStreet){
   for(let i=ops.length-1;i>=0;i--)if(!wanted.has(ops[i]))ops.splice(i,1)
  }
  if(withStreet){scene=[];sceneAtlas=null}
- for(const c of graphs.keys())if(!cities.includes(c)||!withStreet)graphs.delete(c);
+ for(const c of graphs.keys())if(!cities.includes(c)||q.kind==='town')graphs.delete(c);
  for(const op of programs.keys())if(!ops.includes(op))programs.delete(op);
  const day=q.day,today=local().day,current=day===today&&!Number.isFinite(q.simulation);
  const paths=current?requests(ops,true):[];
  if(current&&ops.some(commuter))for(const path of ['cercanias/live','cercanias/positions'])void readLive(path);
  const departures=q.a.c==='vg',boardPath=departures?'interurban/salidas':'interurban/llegadas';
  if(current&&cities.includes('vg')&&q.a.c!==q.b.c)paths.push(boardPath);
- const inCity=q.a.c===q.b.c&&['bi','ss'].includes(q.a.c);
- const results=Promise.allSettled(ops.map(op=>q.entry?townProgram(op,q):program(op,day,inCity)));
+ const planning=q.kind==='plan'||q.kind==='watch';
+ const results=Promise.allSettled(ops.map(op=>q.entry?townProgram(op,q):program(op,day,planning)));
  const work=withStreet?Promise.all(cities.map(loadGraph)):Promise.resolve();
  if(ops.some(regional)&&!atlas)atlas=await json(base+'atlas25.json');
  // Give the schedule and model priority over polling many operators on a slow connection.
