@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101a29"><title>Gasteiz 3D 3.4 · Transporte público de Vitoria-Gasteiz</title>
+<meta name="theme-color" content="#101a29"><title>Gasteiz 3D 3.5 · Transporte público de Vitoria-Gasteiz</title>
 <link rel="modulepreload" href="/app.js">
 <link rel="modulepreload" href="/lib/three.module.min.js">
 <link rel="modulepreload" href="/lib/three.core.min.js">
@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gasteiz 3D">
 <link rel="stylesheet" href="/pwa.css"><link rel="stylesheet" href="/map29.css"><link rel="stylesheet" href="/map-position.css"><link rel="stylesheet" href="/lib/leaflet.css"><link rel="stylesheet" href="/mobile.css"><script defer src="/pwa.js"></script>
-<link rel="stylesheet" href="/zones.css"><link rel="stylesheet" href="/map-tools.css">
+<link rel="stylesheet" href="/zones.css"><link rel="stylesheet" href="/services.css"><link rel="stylesheet" href="/map-tools.css">
 <script type="module" src="/zone-entry.js"></script>
 </head>
 <body>
@@ -43,9 +43,10 @@
   <nav class="cities27" aria-label="Mapas metropolitanos"><a href="/viaje.html?ciudad=bi"><span data-icon="blocks"></span>Bilbao 3D</a><a href="/viaje.html?ciudad=ss"><span data-icon="blocks"></span>Donostia 3D</a></nav>
   <div id="results" hidden></div>
   <div id="tabs"><button id="transportTab" aria-pressed="true">Transporte</button><button id="mobTab" aria-pressed="false">Movilidad<span id="mobNum" hidden></span></button></div>
-  <div id="mobBody" hidden><div id="mobList"></div><button id="near" class="extra"><span data-icon="locate"></span>Cerca de mí</button></div>
+  <div id="mobBody" hidden><button type="button" class="svcLaunch" id="servicesOpen" aria-haspopup="dialog"><span data-icon="radar"></span>Servicios cercanos</button><div id="mobList"></div><button id="near" class="extra"><span data-icon="locate"></span>Cerca de mí</button></div>
   <div id="layerBody">
    <div class="lineManage" role="group" aria-label="Líneas visibles"><button id="main29">Principales</button><button id="showAll">Todas</button><button id="none29">Ocultar todas</button></div>
+   <div id="lineDisplay" role="group" aria-label="Vista de la red"></div>
    <div id="mainLines"></div>
    <div class="family30" id="busFamily"><button id="openBus" data-expand="urban" aria-expanded="false" aria-controls="busList"><b>Autobuses</b><small id="busCount"></small><span data-icon="down"></span></button></div>
    <div id="busList" hidden></div>

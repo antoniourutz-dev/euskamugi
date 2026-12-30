@@ -1,3 +1,4 @@
+import {ink,labelBudget,laneCache} from './line-layout.js';
 import {sections,platforms} from './street-scene.js';
 import {localMarkers,pathOnMap} from './route-drawing.js';
 import {primary,clamp} from './network.js';
@@ -20,27 +21,31 @@ const touch=()=>innerWidth<761||innerHeight<511;
 function blocked(x,y,w,h,boxes){
  return boxes.some(([a,b,c,d])=>x<=a+c&&x+w>=a&&y<=b+d&&y+h>=b)
 }
-function offsetRoute(path,cam,shift,fast,w,h){
- const pts=[];
+function trace(route,path,cam,gap,showArrows,w,h){
+ const pts=[],line=route.line;
  for(let i=0;i<path.length;i++){
-  const p=cam.project(path[i][0],path[i][1],1),a=pts.at(-1);
-  if(fast&&a&&i<path.length-1&&p.s&&a.s&&Math.abs(a.x-p.x)+Math.abs(a.y-p.y)<2)continue;
+  const [x,z,,,lane=0,delta=0]=path[i];
+  const p=cam.project(x,z,1),a=pts.at(-1);
+  if(a&&i<path.length-1&&p.s&&a.s&&Math.abs(a.x-p.x)+Math.abs(a.y-p.y)<1.35)continue;
+  p.off=lane*gap+delta*p.s*Math.min(1,gap/4);
   pts.push(p)
  }
- const line=new Path2D(),arrows=[];let traveled=0;
+ let traveled=0,interval=0;
  for(let i=0;i<pts.length;i++){
-   const p=pts[i],a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];
-   let dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
-   let off=shift*Math.max(0,Math.min(1,(1.9-p.s)*.75));
-   const x=p.x-off*dy/len,y=p.y+off*dx/len;
-   if(!i||a.s===0||!p.s||a.x<-16&&p.x<-16||a.x>w+16&&p.x>w+16||a.y<-16&&p.y<-16||a.y>h+16&&p.y>h+16)line.moveTo(x,y);
-   else {
-    line.lineTo(x,y);
-    traveled+=Math.hypot(p.x-a.x,p.y-a.y);
-    if(traveled>132){traveled=0;arrows.push([x,y,Math.atan2(dy,dx)])}
-   }
+  const p=pts[i],a=pts[i-1]||p,b=pts[i+1]||p;
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
+  const x=p.x-p.off*dy/len,y=p.y+p.off*dx/len;
+  if(!i||!a.s||!p.s||a.x<-16&&p.x<-16||a.x>w+16&&p.x>w+16||a.y<-16&&p.y<-16||a.y>h+16&&p.y>h+16){
+   line.moveTo(x,y);continue
+  }
+  line.lineTo(x,y);
+  const dist=Math.hypot(p.x-a.x,p.y-a.y);
+  traveled+=dist;interval+=dist;
+  if(showArrows&&traveled>150){traveled=0;route.arrows.push([x,y,Math.atan2(dy,dx)])}
+  if(interval>72&&x>35&&x<w-35&&y>65&&y<h-55&&route.anchors.length<28){
+   interval=0;route.anchors.push([x,y])
+  }
  }
- return {line,arrows}
 }
 const defaults={colors,primary,type,lineLabel,priority};
 export function cartography(cam,city,net,mob,custom=null){
@@ -48,7 +53,7 @@ export function cartography(cam,city,net,mob,custom=null){
  const layer=custom?.layer||document.querySelector('#routes'),over=custom?.over||document.querySelector('#vehicles');
  const ctx=layer.getContext('2d'),ui=over.getContext('2d');
  let w,h,stops=[],markers=[],labels=[],lines={},selected,enabled,visible,frame,records=[],hits=[],lastSlots={},routes=[];
- const sprites=makeSprites();
+ const sprites=makeSprites(),lanes=laneCache(net);
  const platform=new Map(platforms(net).map(p=>[p.id,p]));
  const hood=custom?city.labels:city.labels.filter(p=>districts.includes(p[2])).sort((a,b)=>districts.indexOf(a[2])-districts.indexOf(b[2]));
  const allStops=Object.values(net.stops).sort((a,b)=>priority(a)-priority(b));
@@ -65,36 +70,37 @@ export function cartography(cam,city,net,mob,custom=null){
  }
  function paint(filter,selection,fast=false){
   selected=selection;enabled=filter;visible=new Set([...filter].filter(k=>net.lines[k]));
-  const zoom=cam.ppm,detail=zoom>1.5,compact=touch(),focus=selected?.k;
-  const lw=detail?Math.min(4,zoom*1.35):compact?2.45:3.3;
+  const zoom=cam.ppm,compact=touch(),focus=selected?.k;
   frame=Math.round(zoom*100);
   ctx.clearRect(0,0,w,h);ctx.lineJoin='round';ctx.lineCap='round';
   routes=[];
-  const order=(mob.itinerary?[]:[...visible]).sort((a,b)=>(a===focus?4:primary.includes(a)?2:0)-(b===focus?4:primary.includes(b)?2:0));
-  for(let k of order){
-    const l=net.lines[k],main=primary.includes(k),tram=!l.op;
-    let activePaths=custom&&selected?.pi!=null&&k===focus?[selected.pi]:lines[k]?[...lines[k]]:l.paths;
-    // Keep every selected line visible. Show additional variants when zoomed in or focused.
-    if(custom&&focus!==k&&order.length>12&&zoom<.5)activePaths=activePaths.slice(0,2);
-    if(!custom&&zoom<.95&&tram)activePaths=[activePaths.sort((a,b)=>net.paths[b].at(-1)[2]-net.paths[a].at(-1)[2])[0]];
-    const shift=detail?0:custom?(k==='L1'||k==='L2')&&visible.has('L1')&&visible.has('L2')?lw*.69:0:tram&&visible.has('TG1')&&visible.has('TG2')?(k==='TG1'?-1:1)*lw*.72:(k==='A'||k==='B')&&visible.has('A')&&visible.has('B')?lw*.53:0;
-    for(let id of activePaths){
-      const p=net.paths[id];
-      if(custom&&custom.skip(id,p,cam,w,h))continue;
-      const side=custom&&shift?(p[0][0]<p.at(-1)[0]?1:-1)*(k==='L1'?1:-1):1;
-      const {line,arrows}=offsetRoute(p,cam,shift*side,fast,w,h);
-      const alpha=custom&&order.length>12&&!main&&k!==focus?(focus?.18:.44):focus&&focus!==k?.29:!main&&focus!==k&&order.length>5?.62:1;
-      const weight=(main||k===focus?lw:lw*.8)*(k===focus?1.18:1);
-      routes.push({line,alpha,weight,c:colors[k],arrows:!tram&&(k===focus||k==='A'||k==='B')&&id===activePaths[0]?arrows:[]});
+  const rank=k=>k===focus?4:primary.includes(k)?2:0;
+  const order=(mob.itinerary?[]:[...visible]).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
+  const split=order.length?lanes(visible,zoom):null;
+  for(const k of order){
+    const l=net.lines[k],main=primary.includes(k);
+    const paths=custom&&selected?.pi!=null&&k===focus?[selected.pi]:lines[k]?[...lines[k]]:l.paths;
+    // One composite stroke per line keeps overlapping GTFS variants at the same opacity.
+    const style=ink(zoom,compact,main,k===focus,!!focus&&focus!==k,order.length);
+    const route={...style,k,c:colors[k],line:new Path2D(),arrows:[],anchors:[]};
+    for(const id of paths){
+      const path=net.paths[id];
+      if(!path?.length||custom&&custom.skip(id,path,cam,w,h))continue;
+      const arrows=l.op&&(k===focus||k==='A'||k==='B')&&id===paths[0];
+      trace(route,split.get(k)?.get(id)||path,cam,style.gap,arrows,w,h)
     }
+    routes.push(route)
   }
-  for(const pass of fast?[0,3]:[0,1,2,3]){
-    for(const {line,alpha,weight,c} of routes){
-      ctx.strokeStyle=pass===0?'#020f20':c;
-      ctx.globalAlpha=alpha*(detail?[.25,.04,.06,.36]:[.68,.11,.21,1])[pass];
-      ctx.lineWidth=weight+[2.1,10,5,0][pass];
-      ctx.stroke(line)
-    }
+  function stroke({line,alpha,weight,c},edge){
+   ctx.strokeStyle=edge?'#0c2036':c;
+   ctx.globalAlpha=alpha*(edge?.86:1);
+   ctx.lineWidth=weight+(edge?2.35:0);
+   ctx.stroke(line)
+  }
+  for(const route of routes)if(route.k!==focus)stroke(route,true);
+  for(const route of routes){
+   if(route.k===focus)stroke(route,true);
+   stroke(route,false)
   }
   if(!fast&&zoom>.23&&zoom<3.6){
     for(const {arrows,alpha,c} of routes){
@@ -218,6 +224,20 @@ export function cartography(cam,city,net,mob,custom=null){
     }
     ui.globalAlpha=1;markers.push(item)
   }
+  const poi=selected?.service;
+  if(poi&&!mob.itinerary){
+   const {x,y,s}=cam.project(poi.x,poi.z,3);
+   if(s&&x>=0&&y>=0&&x<w&&y<h){
+    ui.font=font(800,13);ui.textAlign='center';ui.textBaseline='middle';
+    const width=Math.ceil(ui.measureText(poi.label).width)+24;
+    circle(ui,x,y,14,'#53efbe70');
+    circle(ui,x,y,8,'#0e2438','#fff',2);circle(ui,x,y,4,'#67f6ca');
+    ui.beginPath();ui.moveTo(x,y-8);ui.lineTo(x,y-25);ui.strokeStyle='#0e2438';ui.lineWidth=3;ui.stroke();
+    fillBox(ui,x-width/2,y-46,width,29,9,'#0c2036');
+    ui.fillStyle='#8cffe0';ui.fillText(poi.label,x,y-31);
+    boxes.push([x-width/2-3,y-49,width+6,63])
+   }
+  }
   const signals=mob.itinerary?.advice?.hits||(mob.focusSignal?[mob.focusSignal]:mob.signals||[]);
   for(let p of signals){
    const {x,y,s}=cam.project(p.x,p.z,5),focus=mob.focusSignal===p;
@@ -234,10 +254,16 @@ export function cartography(cam,city,net,mob,custom=null){
   if(!custom||custom.landmarks)localMarkers({ui,cam,boxes,hits,selected,route:mob.itinerary,sprites,places:custom?.landmarks});
   const rank=m=>m.key===selected?.uid?-10:dim&&m.v.t.k===selected.k?-4:primary.includes(m.v.t.k)?0:2;
   markers.sort((a,b)=>rank(a)-rank(b)||a.key.localeCompare(b.key));
-  for(let {x,y,key,v} of markers){
+  const budget=labelBudget(w,h,cam.ppm),counts=new Map(),rest=[],first=[],seen=new Set();
+  for(const item of markers){
+   const k=item.v.t.k;(seen.has(k)?rest:first).push(item);seen.add(k)
+  }
+  let used=0;
+  for(let {x,y,key,v} of first.concat(rest)){
     let k=v.t.k,c=colors[k],chosen=selected?.uid===key;
+    if(!chosen&&(used>=budget.total||(counts.get(k)||0)>=budget.perLine||dim&&k!==selected.k))continue;
     const tag=lineLabel(k),icon=sprites[type(k)],small=compact&&!chosen;
-    const height=small?22:26,fs=small?11.5:12.5,isBus=!primary.includes(k);
+    const height=small?22:26,fs=small?11.5:12.5;
     ui.font=font(800,fs);
     const tw=ui.measureText(tag).width,ww=Math.round(tw)+(small?29:35);
     const rise=close?46:compact?23:30;
@@ -251,8 +277,7 @@ export function cartography(cam,city,net,mob,custom=null){
       winner=opt;break;
     }
     if(winner===-1)continue;
-    if(custom&&!chosen&&!dim&&markers.length>15&&rank({v,key})>0&&cam.ppm<.45&&Object.keys(slots).length>=(compact?10:25))continue;
-    if(isBus&&all.length>22&&!chosen&&cam.ppm<.34&&dim&&k!==selected.k)continue;
+    counts.set(k,(counts.get(k)||0)+1);used++;
     const [dx,dy]=slotsFor[winner],left=Math.round(x+dx-ww/2),top=Math.round(y+dy-height/2),cx=left+ww/2,cy=top+height/2;
     slots[key]=winner;
     if(dim&&!chosen&&selected.k!==k)ui.globalAlpha=.68;
@@ -271,11 +296,29 @@ export function cartography(cam,city,net,mob,custom=null){
   }
   lastSlots=slots;
   const reserved=boxes.concat(markers.map(p=>[p.x-8,p.y-8,16,16]));
-  if(!mob.itinerary)mob.draw(ui,reserved,selected);renderLabels(reserved);
+  if(!mob.itinerary)mob.draw(ui,reserved,selected);
+  // A line without a visible vehicle still needs an identifiable, tappable code.
+  ui.font=font(800,12);ui.textAlign='center';ui.textBaseline='middle';
+  for(let i=routes.length-1;i>=0&&used<budget.total;i--){
+   const {k,c,anchors}=routes[i];
+   if(counts.has(k)||dim&&k!==selected.k||!anchors.length)continue;
+   const code=lineLabel(k),width=Math.ceil(ui.measureText(code).width)+19;
+   if(width>108)continue;
+   for(let j=0;j<anchors.length;j++){
+    const [x,y]=anchors[(Math.floor(anchors.length/2)+j)%anchors.length];
+    const rect=[x-width/2-5,y-17,width+10,34];
+    if(blocked(...rect,reserved)||stops.some(p=>Math.abs(p.x-x)<width/2+6&&Math.abs(p.y-y)<17))continue;
+    fillBox(ui,x-width/2-2,y-13,width+4,26,8,c);
+    fillBox(ui,x-width/2,y-11,width,22,6,'#0c2036');
+    ui.fillStyle='white';ui.fillText(code,x,y+.5);
+    reserved.push(rect);hits.push({key:'R'+k,route:k,rect});used++;break
+   }
+  }
+  renderLabels(reserved);
  }
- function hit(x,y,wide=false){
+ function hit(x,y,wide=false,byRoute=false){
    const b=hits.find(v=>blocked(x,y,0,0,[v.rect]));
-   if(b?.v||b?.spot||b?.signal)return b;
+   if(b?.route||b?.v||b?.spot||b?.signal)return b;
    if(mob.itinerary)return null;
    const mobHit=mob.hit(x,y);if(mobHit)return mobHit;
    if(b)return b;
@@ -284,7 +327,16 @@ export function cartography(cam,city,net,mob,custom=null){
     const d=Math.hypot(x-p.x,y-p.y);
     if(d<best){best=d;ans=p}
    }
-   return ans
+   if(ans||!byRoute||selected?.uid||selected?.service)return ans;
+   // Picking is a tap-only operation. Paths use CSS pixels, even on Retina screens.
+   ctx.save();ctx.resetTransform();
+   for(const width of [0,wide?15:8]){
+    for(let i=routes.length-1;i>=0;i--){
+     const r=routes[i];ctx.lineWidth=width||r.weight;
+     if(ctx.isPointInStroke(r.line,x,y)){ctx.restore();return {route:r.k}}
+    }
+   }
+   ctx.restore();return null
  }
  return {resize,paint,draw,hit,setDay}
 }

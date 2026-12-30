@@ -1,10 +1,20 @@
-# Euskamugi · Gasteiz 3D 3.1
+# Euskamugi · Gasteiz 3D 3.5
 
 Visor de transporte público y movilidad para Vitoria-Gasteiz, Bilbao y Donostia. Node 22 o posterior. Las dependencias del navegador están en `public/lib`, con sus licencias. No hace falta instalar paquetes para usar el visor.
 
 - `node scripts/preview.mjs` sirve el visor y los datos en el puerto local 4173.
 - `npm test` verifica la red, el calendario, las posiciones y las capas geográficas. La variable opcional `PB_DIR` apunta a un directorio con capturas simultáneas de GTFS-RT de un día de servicio de la red incluida.
 - `node scripts/build.mjs` genera el módulo Worker autocontenido en `dist/server/index.js`. Las rutas de `edge.js` solo consultan fuentes públicas predefinidas.
+
+## Lectura del mapa y servicios cercanos
+
+En Transporte se puede alternar entre «Con vehículos» y «Solo líneas» sin cambiar los filtros. En el mapa 3D, al tocar un recorrido o su etiqueta se abre la línea. En la vista general se separan los trazos paralelos de las familias principales o de una selección de hasta cinco líneas. La separación desaparece al acercarse. Las paradas, los vehículos y el cálculo de rutas conservan sus coordenadas reales.
+
+«Servicios cercanos» está en Movilidad, en las fichas de parada y en Horarios por zona. La consulta descarga bajo demanda un índice por área. Las distancias son en línea recta desde el punto indicado. Al elegir un resultado desde una parada, el planificador puede usarla como origen. El filtro de silla de ruedas exige la etiqueta explícita `wheelchair=yes` en el lugar y no certifica el itinerario.
+
+Los índices `public/data/services-*.json` se distribuyen bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), derivados de [© colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright). Son inventarios parciales, sin estado operativo ni ocupación en directo. Cada resultado conserva el identificador de su nodo o vía. «Junto a» identifica la vía con nombre más próxima en un radio de 80 m.
+
+Para actualizarlos, usa un extracto regional con fecha de replicación, Python con osmium y Shapely 2, y ejecuta `python scripts/services.py pv.osm.pbf`. Revisa los conteos de las cuatro zonas, ejecuta `node --test scripts/view-test.mjs` y versiona los cuatro índices juntos. El despliegue no procesa el PBF.
 
 ## Asistente de movilidad
 

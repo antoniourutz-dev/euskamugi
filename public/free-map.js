@@ -109,6 +109,7 @@ export function freeMap(root,L,place,range,onPick){
  commit();tiles.addTo(map);
  L.circle(ll(place),{radius:range,color:'#1c6085',weight:2,fillOpacity:.05,interactive:false}).addTo(map);
  if(place.gps)positionLayer(map,L)(place);
+ else if(place.service)L.circleMarker(ll(place),{color:'#0d2438',fillColor:'#53efbe',weight:4,fillOpacity:1,radius:10,interactive:false}).addTo(map);
  else L.circleMarker(ll(place),{color:'white',fillColor:'#1669bd',weight:3,fillOpacity:1,radius:8,interactive:false}).addTo(map);
  mapGestures(frame,cam,{signal,tracking:()=>false,draw,start(){pick.hidden=true;frame.focus({preventScroll:true})},
   tap(x,y){

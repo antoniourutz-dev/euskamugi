@@ -1,3 +1,4 @@
+import {lineView} from './line-view.js';
 import {atHome,homeView,smallView,viewOffset} from './city-view.js';
 import {lineGroups,setGroup,groupButtons} from './transit-groups.js';
 import {locateButton,positionPin,locationPreview,readPosition,openBoard,imprecise} from './map-position.js';
@@ -41,6 +42,10 @@ let locationDot,cam,map,net,city,day,scheduled=[],trips=[],fleet=[],allFleet=[],
 let feeds={},idx,now=0,mode='live',auto=false,initial=true,busy=false,playing=true,speed=10,simTime=43200,frameDirty=true,paintDirty=true,lastSecond=-1,occluded=[],keys,tipTimer,counts={},lastPoll=0,failedReason='',retryDay=false;
 window.addEventListener('maplighting',()=>dirty());
 function dirty(){frameDirty=paintDirty=true}
+const display=lineView(show=>{
+ if(!show&&pick?.uid)close(false);
+ dirty()
+});
 function tell(msg){
   $('notice').hidden=false;setText('notice',msg);clearTimeout(tipTimer);tipTimer=setTimeout(()=>$('notice').hidden=true,3500)
 }
@@ -77,7 +82,17 @@ function spot(id){
  const dist=m?clamp(m.radius*(compact()?9:6.4),225,1400):1180;
  cam.move({x:m?.x??p.x,z:m?.z??p.z,dist,tilt:m?49:44,yaw:m?-24:0,...offset()});
 }
+async function nearbyServices(anchor){
+ const {services}=await import('./services.js');
+ const me=mob.here?{...mob.here,name:'Mi ubicación',ico:'locate'}:null;
+ services({city:'vg',anchor:anchor||me||cam.target,
+  view:p=>{
+   openPanel({service:p});
+   cam.move({x:p.x,z:p.z,dist:640,tilt:34,...offset()})
+  },plan:p=>plan.start(p.serviceFrom||me,p)})
+}
 function chosenPoint(){
+ if(pick?.service)return pick.service;
  if(pick?.spot)return dir.get(pick.spot);
  if(pick?.sid)return dir.get('s-'+pick.sid);
  if(pick?.place)return dir.get('m-'+pick.place);
@@ -164,6 +179,7 @@ function followPoint(v){
 }
 function track(v){
  if(!v)return;
+ display.restore();
  if(!filter.has(v.t.k)){filter.add(v.t.k);lineState()}
  openPanel({uid:v.t.uid,k:v.t.k,dest:v.t.dest});
  cam.move({...followPoint(v),dist:compact()?149:102,tilt:62,yaw:(v.yaw*180/Math.PI+48+540)%360-180,...offset()})
@@ -179,8 +195,9 @@ function focusLine(k){
  const dist=f*Math.max((b-a)*1.13/Math.max(300,room),(d-c)*1.07/Math.max(270,innerHeight*(compact()?.52:.73)));
  cam.move({x:(a+b)/2,z:(c+d)/2+(d-c)*.07,tilt:32,yaw:0,dist:clamp(dist,950,16200),...off})
 }
-function select(item){if(item.signal)advisor.focus(item.signal);else if(item.spot)spot(item.spot);else if(item.place)place(item.place);else if(item.v)track(item.v);else station(item.sid)}
+function select(item){if(item.route)focusLine(item.route);else if(item.signal)advisor.focus(item.signal);else if(item.spot)spot(item.spot);else if(item.place)place(item.place);else if(item.v)track(item.v);else station(item.sid)}
 function describe(item){
+ if(item.route)return lineLabel(item.route)+' · Ver recorrido';
  if(item.signal)return item.signal.name;
  if(item.spot)return dir.get(item.spot)?.name||'';
  if(item.place){const p=mob.items.get(item.place);return p.name+' · '+mob.stats(p)}
@@ -334,6 +351,13 @@ function renderPanel(force=false){
  let head='',body='';
  if(pick.advisor){
    ({head,body}=advisor.panel(pick));
+ }else if(pick.service){
+   const p=pick.service;
+   head='<div class="frow">'+icon(p.ico,18)+' Servicio cercano</div><h2>'+esc(p.name)+'</h2><small>'+esc(p.sub)+'</small>';
+   body=routeButtons()+'<button class="svcLaunch" data-services>'+icon('radar',18)+'Servicios cercanos</button>'+
+    '<p><a rel="noopener noreferrer" target="_blank" href="'+esc(p.url)+'">Ficha en OpenStreetMap ↗</a></p>';
+   const stops=Object.values(net.stops).map(t=>[t,Math.round(Math.hypot(p.x-t.x,p.z-t.z))]).filter(([,d])=>d<950).sort((a,b)=>a[1]-b[1]).slice(0,4);
+   if(stops.length)body+='<h3>Paradas cercanas</h3>'+stops.map(([s,d])=>'<button class="nearby" data-sid="'+esc(s.id)+'"><span>'+esc(s.name)+'<small>'+esc(s.lines.map(lineLabel).join(' · '))+' · '+d+' m en línea recta</small></span>'+icon('right',16)+'</button>').join('');
  }else if(pick.spot){
    const p=dir.get(pick.spot);if(!p){close(false);return}
    ({head,body}=hubs.panel(p,{mob,net,trips,now,sim:mode==='sim'}));
@@ -344,7 +368,7 @@ function renderPanel(force=false){
    const s=net.stops[pick.sid];
    const deps=board(trips,s.id,now);
    head='<div class="frow">'+icon('pin',16)+' Parada '+esc(s.code)+'</div><h2>'+esc(s.name)+'</h2><small>'+esc(s.desc||s.lines.map(lineLabel).join(' · '))+'</small>';
-   body=routeButtons()+hubs.nearby(s)+relatedAlerts(s);
+   body=routeButtons()+'<button class="svcLaunch" data-services aria-haspopup="dialog">'+icon('radar',18)+'Servicios cercanos</button>'+hubs.nearby(s)+relatedAlerts(s);
    for(const r of disruptions.filter(d=>d.day===day&&now<d.to)){
      const affected=Object.keys(r.lines).filter(k=>r.lines[k].includes(s.id));
      if(affected.length)body+='<p class="warn">'+esc(affected.map(lineLabel).join(' · '))+' sin servicio aquí de '+hm(r.from)+' a '+hm(r.to)+' por '+esc(r.title)+'. <a target="_blank" rel="noopener" href="'+esc(r.url)+'">Aviso de TUVISA ↗</a></p>';
@@ -452,6 +476,7 @@ function bind(){
  locationDot=positionPin($('map'));
  locateButton($('viewer'),showMyPosition);
  $('near').onclick=near;
+ $('servicesOpen').onclick=()=>nearbyServices();
  $('mobileInfo').onclick=()=>{collapse(false);changeTab(false)};
  $('transportTab').onclick=()=>changeTab(false);$('mobTab').onclick=()=>changeTab(true);
  $('quickMob').onclick=()=>{collapse(false);changeTab(true)};
@@ -461,6 +486,7 @@ function bind(){
  $('close').onclick=()=>close(true);
  document.addEventListener('click',e=>{
    const b=e.target.closest('button');if(!b)return;
+   if('services' in b.dataset)return nearbyServices(chosenPoint());
    if(b.dataset.drive){cab.open(pick?.uid?allFleet.find(v=>v.t.uid===pick.uid):null,pick?.k);return}
    const {spot:spotId,go,linkStation,board:direction,moreBoard,connection}=b.dataset;
    if(spotId){$('dialog').close();spot(spotId);return}
@@ -475,7 +501,7 @@ function bind(){
    if(go){
     const p=chosenPoint();
     const me=mob.here?{...mob.here,name:'Mi ubicación',ico:'locate'}:null;
-    plan.start(go==='a'?p:me,go==='b'?p:null);return
+    plan.start(go==='a'?p:p?.serviceFrom||me,go==='b'?p:null);return
    }
    const {sid,line,toggle:tg,trip,follow:ft,help:ht}=b.dataset;
    const {place:pl,mobList:ml,mobToggle:mt,photo}=b.dataset;
@@ -603,9 +629,10 @@ function loop(time){
  }
  const moved=cam.animate(dt,follow);
  if(moved||frameDirty||(mode==='live'||playing)&&time-lastPaint>(cam.state.dist<900?15:38)){
-   if(moved||frameDirty||cam.state.dist<2000&&cam.three)cam.render(fleet,colors,moved||frameDirty,follow||!!pick?.sid,filter,mob.itinerary);
+   const onMap=display.vehicles?fleet:[];
+   if(moved||frameDirty||cam.state.dist<2000&&cam.three)cam.render(onMap,colors,moved||frameDirty,follow||!!pick?.sid,filter,mob.itinerary);
    if(moved||paintDirty)map.paint(filter,pick);
-   map.draw(fleet,occluded);locationDot.paint(cam,mob.here,innerWidth,innerHeight);paintDirty=frameDirty=false;lastPaint=time;
+   map.draw(onMap,occluded);locationDot.paint(cam,mob.here,innerWidth,innerHeight);paintDirty=frameDirty=false;lastPaint=time;
  }
  requestAnimationFrame(loop)
 }

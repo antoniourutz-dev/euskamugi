@@ -227,7 +227,8 @@ export function skyView(c,city,select){
     frame.choosePoint(p.x+origin.x,p.z+origin.z);return
    }
    if(frame.journey){const l=trip.hit(x,y);if(l)showLeg(l);return}
-   const h=frame.net?chart?.hit(x,y,touch):mixed.hit(x,y);
+   const h=frame.net?chart?.hit(x,y,touch,true):mixed.hit(x,y);
+   if(h?.route){select({routeCode:h.route});return}
    if(h?.place){select(h.place);return}
    if(h?.spot){const place=places.find(t=>t.id===h.spot);if(place)select({...place.point,spot:place.id});return}
    const p=h?.v?.raw||(h?.sid&&frame.stops?.find(s=>s.key===h.sid));
@@ -296,7 +297,8 @@ export function skyView(c,city,select){
    if(data.net&&reference!==data.net)network(data.net);
    if(!data.net){tracked=[];follow=null;return draw(true)}
    if(follow!==data.follow){layout=urbanLayout(W,H);cam.move({...neutral,...layout.offset});suspended=false;follow=data.follow}
-   choice=data.choice;
+   const service=data.choice?.service;
+   choice=service?{...data.choice,service:{...service,...relative(service)}}:data.choice;
    const key=JSON.stringify([data.enabled,choice]);
    if(key!==visibleKey){visibleKey=key;enabled=new Set(data.enabled);dirty=true}
    sample=performance.now();

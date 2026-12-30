@@ -46,7 +46,7 @@ export function controls(cam,map,{pick,reset,dirty,tracking,recenter,describe,cl
    },
    tap(x,y,touch){
     if(choose(x,y))return;
-    const item=map.hit(x,y,touch);
+    const item=map.hit(x,y,touch,true);
     if(item){if(game)toggle(false);pick(item)}
     else if(!tracking())close(false)
    }

@@ -166,6 +166,11 @@ export function chart({select,pick,chooseCity}){
     if(active)m.bindTooltip(esc(p.name.slice(0,46)),{permanent:true,direction:'top',offset:[0,-14],className:'tip28'})
    }
   }
+  const service=frame.choice?.service;
+  if(service){
+   L.circleMarker(ll(service),{radius:9,weight:3,fillOpacity:1,color:'#0c2036',fillColor:'#66f6c6'}).addTo(markers)
+    .bindTooltip(esc(service.label),{permanent:true,direction:'top',offset:[0,-10],className:'tip28'})
+  }
   if(map.getZoom()<14.25&&!frame.solo)return;
   const bounds=map.getBounds();
   for(const s of frame.stops)if(bounds.contains(ll(s)))
@@ -184,12 +189,18 @@ export function chart({select,pick,chooseCity}){
   if(!c||!$('sky').hidden)return;
   if(reset){
    stopDots();route.clearLayers();
+   const focus=data.choice?.k;
+   const layers=[];
    for(const k of data.enabled||[]){
     const l=data.net.lines[k];
-    for(const pi of l.paths.slice(0,data.enabled.length>14&&!data.solo?2:undefined)){
-     if(data.solo&&data.variant!=null&&data.variant!==pi)continue;
-     L.polyline(data.net.paths[pi].map(ll),{color:l.color,weight:4,opacity:.85,interactive:false}).addTo(route)
-    }
+    const ids=data.solo&&data.variant!=null?[data.variant]:l.paths;
+    if(!ids.length)continue;
+    layers.push({k,paths:ids.map(pi=>data.net.paths[pi].map(ll)),color:l.color,
+     opacity:focus&&k!==focus?.3:.98,weight:k===focus?5:data.enabled.length>14?3:4})
+   }
+   for(const edge of [true,false])for(const l of layers){
+    const path=L.polyline(l.paths,{color:edge?'#0c2036':l.color,weight:l.weight+(edge?2.5:0),opacity:l.opacity*(edge?.8:1),interactive:!edge&&!data.follow}).addTo(route);
+    if(!edge)path.on('click',()=>select({routeCode:l.k}))
    }
    line(data.line)
   }
@@ -286,5 +297,12 @@ export function chart({select,pick,chooseCity}){
   if(inside===false||(!scene&&$('land').hidden))return locationPreview(p,tracking);
   focus(p,positionZoom(p),Math.min(8000,Math.max(650,(p.accuracy||0)*5)))
  }
- return {overview,localOverview,journey,leg,vehicles,focus,fit,layers,paint,mode,center,layout,resize,locate}
+ function reference(){
+  if(here&&town(here.x,here.z)===c)return {...here,name:'Mi ubicación'};
+  if(scene)return scene.pose();
+  if(!Number.isFinite(map.getZoom()))return null;
+  const {lng,lat}=map.getCenter(),[x,z]=project(lng,lat);
+  return {x,z}
+ }
+ return {reference,overview,localOverview,journey,leg,vehicles,focus,fit,layers,paint,mode,center,layout,resize,locate}
 }

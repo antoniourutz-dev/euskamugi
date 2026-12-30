@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="/pwa.css"><link rel="stylesheet" href="/journey.css"><link rel="stylesheet" href="/viaje.css"><link rel="stylesheet" href="/mobility28.css"><link rel="stylesheet" href="/map29.css"><link rel="stylesheet" href="/map-position.css">
 <link rel="stylesheet" href="/urban.css"><link rel="stylesheet" href="/route32.css">
 <script defer src="/pwa.js"></script>
-<link rel="stylesheet" href="/zones.css"><link rel="stylesheet" href="/map-tools.css">
+<link rel="stylesheet" href="/zones.css"><link rel="stylesheet" href="/services.css"><link rel="stylesheet" href="/map-tools.css">
 <script type="module" src="/zone-entry.js"></script>
 </head>
 <body class="travel">
@@ -146,6 +146,7 @@
     <div id="mode28" hidden role="group" aria-label="Contenido del mapa"><button data-mode="transit" aria-pressed="true"><span data-icon="bus"></span>Transporte</button><button data-mode="mobility" aria-pressed="false"><span data-icon="layers"></span>Movilidad <b id="mobCount30" hidden></b></button></div>
     <div id="mobility28" hidden>
      <button id="linkedLines30" type="button" disabled><span data-icon="bus"></span><span id="linkedCount30">Consultando líneas…</span><b>Elegir líneas</b></button>
+     <button type="button" class="svcLaunch" id="servicesOpen" aria-haspopup="dialog"><span data-icon="radar"></span>Servicios cercanos</button>
      <div class="all30"><b id="layerCounter30">Capas del mapa</b><button id="allLayers30">Todas</button><button id="clearLayers30">Ninguna</button></div>
      <div id="grid28" role="group" aria-label="Capas de movilidad"></div>
      <div id="filter28" hidden>
@@ -162,6 +163,7 @@
     <div id="route27" hidden></div>
     <div id="tabs27" role="group" aria-label="Explorar la red"><button data-list="lines" aria-pressed="true">Líneas</button><button data-list="fleet" aria-pressed="false">En marcha</button><button data-list="stops" aria-pressed="false">Paradas</button></div>
     <button id="visible29" aria-haspopup="dialog" disabled><span data-icon="layers"></span>Líneas visibles <b>Todas</b></button>
+    <div id="lineDisplay" role="group" aria-label="Vista de la red"></div>
     <div id="urbanList"></div>
     <div class="areaControl"><label id="zoneBox" hidden><span data-icon="pin"></span><select id="zone27" aria-label="Centrar en un municipio"></select></label><button id="whole27" title="Encuadrar toda el área" aria-label="Encuadrar toda el área"><span data-icon="focus"></span>Área</button></div>
     <div class="summary"><span data-icon="radar"></span><div id="urbanCount" role="status">Consultando servicios…</div></div></div>

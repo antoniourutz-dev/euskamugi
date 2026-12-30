@@ -1,3 +1,4 @@
+import {lineView} from './line-view.js';
 import {lineGroups,setGroup,groupButtons,mainKeys} from './transit-groups.js';
 import {urbanShell} from './urban-shell.js';
 import {cityClock} from './urban-clock.js';
@@ -107,7 +108,10 @@ function beginTrip(localOnly,field,point){
  $('moreTrip').open=false;
  trip3d=!$('sky').hidden;
  edit();
- if(p)set(field,p);
+ if(p){
+  if(field==='target'&&p.serviceFrom)set('origin',p.serviceFrom);
+  set(field,p)
+ }
  else if(!routeCity)set('origin',townCentre(city))
 }
 $('backCity').onclick=()=>openCity(routeCity,returnLayer);
@@ -447,6 +451,10 @@ $('itineraries').onclick=e=>{
   if(p)map.focus(p)
  }
 };
+const display=lineView(show=>{
+ if(!show&&selected?.uid)clearSelection();
+ drawFleet(true)
+});
 let networkReady=false,vehicles=[],stops=[],selected=null,routeLine=null,following=null,d3=true,selectionList=[];
 let auto2d=false,net=null,tab='lines',solo=null,variant=null,zone=null,page=50,operator='';
 function applyLines(){
@@ -627,8 +635,8 @@ function drawFleet(reset){
  const {lines,enabled,set,ss,filtered}=drawn;
  const visible=vehicles.filter(p=>(!p.remote||solo&&!d3||following===p.uid&&!d3)&&(p.uid===following||set.has(p.k)&&(!pattern||p.variant===variant)));
  shownVehicles=visible;
- const choice={stopKeys:pattern?pattern.points.map(p=>p[0]):null,explicit:picker.custom()||!!operator,sid:selected?.key,uid:selected?.uid,k:selected?.k||solo||(enabled.length===1?enabled[0]:null),pi:pattern?.pi};
- map.paint({weather:urbanLayers.weather,mobility:urbanLayers.frame(),...timeView.options,vehicles:visible,stops:filtered,line:routeLine,follow:following,net,enabled,choice,solo,variant:pattern?.pi},reset);
+ const choice={service:selected?.service?selected:null,stopKeys:pattern?pattern.points.map(p=>p[0]):null,explicit:picker.custom()||!!operator,sid:selected?.key,uid:selected?.uid,k:selected?.k||solo||(enabled.length===1?enabled[0]:null),pi:pattern?.pi};
+ map.paint({weather:urbanLayers.weather,mobility:urbanLayers.frame(),...timeView.options,vehicles:display.vehicles?visible:[],stops:filtered,line:routeLine,follow:following,net,enabled,choice,solo,variant:pattern?.pi},reset);
  if(reset){
   const shown=visible.filter(nearZone),n=shown.length,g=shown.filter(v=>v.gps).length;
   const off=!enabled.length&&!Object.keys(net.lines).some(picker.allows)&&!solo;
@@ -670,7 +678,14 @@ function drawFleet(reset){
  if(selected)showSelection()
 }
 
+async function findServices(anchor){
+ const {services}=await import('./services.js');
+ services({city:active,anchor:anchor||map.reference(),view:p=>selectObject({...p,spot:'service'}),plan:p=>beginTrip(true,'target',p)})
+}
+$('servicesOpen').onclick=()=>findServices();
+
 function selectObject(p){
+ if(p?.routeCode&&mode==='urban')return chooseLine(p.routeCode);
  if(mode==='urban'&&p.kind&&urbanLayers.frame()?.points.some(i=>i.kind===p.kind&&i.id===p.id)){
   return urbanLayers.choose(p)
  }
@@ -682,6 +697,7 @@ function selectObject(p){
  if(mode!=='urban'){
   if(mode==='results')map.focus(p);return
  }
+ if(p.uid)display.restore();
  selected=p;routeLine=null;following=p.uid||null;$('urbanSelection').scrollTop=0;
  fold(smallView());$('scr').scrollTop=0;showSelection();
  if(p.uid)worker.postMessage({kind:'vehicle',id:request,uid:p.uid});
@@ -711,6 +727,7 @@ function showSelection(){
    (p.times.filter(row=>drawn.set.has(row[0])&&(variant==null||variant===row[5])).slice(0,8).map(([k,t,d,dly])=>`<small>${fmt(t)} · ${esc(k+' → '+d)} · ${dly==null?'Horario':minutes(dly)}</small>`).join('')||'<small>Sin salidas en las próximas 3 h</small>')+
    '<button class="minor26" data-endpoint="origin">Salir desde aquí</button><button class="go26" data-endpoint="target">Cómo llegar</button>'
  }
+ if(!p.uid)html+='<button class="svcLaunch" data-services aria-haspopup="dialog">'+icon('radar',18)+'Servicios cercanos</button>';
  const box=$('urbanSelection');
  if(lastCard===html)return;
  lastCard=html;
@@ -723,6 +740,7 @@ function showSelection(){
 }
 $('urbanSelection').onclick=e=>{
  const el=e.target.closest('button');if(!el)return;
+ if(el.hasAttribute('data-services'))return findServices(selected);
  if(el.dataset.code)return chooseLine(el.dataset.code);
  if(el.hasAttribute('data-unfollow')){following=null;drawFleet(true);return}
  if(el.hasAttribute('data-refocus')){

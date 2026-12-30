@@ -297,3 +297,82 @@ test('Un enlace de red solo sustituye la selección de su ciudad y permite elegi
  link.set('lineas','metro');assert.deepEqual(sharedLines('bi',link,lines),['L1']);
  link.set('lineas','topo');assert.equal(sharedLines('bi',link,lines),undefined)
 });
+
+import {matchLanes,laneCache,ink,labelBudget} from '../public/line-layout.js';
+import {categories,nearbyServices,serviceResults} from '../public/service-data.js';
+import {town,townCentre} from '../public/territory.js';
+
+test('Un tramo compartido separa los dos colores y conserva el lado al invertir la marcha',()=>{
+ const net={lines:{A:{paths:[0,1]},B:{paths:[2]}},paths:[
+  [[0,0],[100,0]],[[100,0],[0,0]],[[0,5],[100,5]]
+ ]};
+ const src=JSON.stringify(net);
+ const layout=matchLanes(['A','B'],net);
+ assert.equal(layout.get('A').get(0)[1][4],-.5);
+ assert.equal(layout.get('A').get(1)[1][4],.5);
+ assert.equal(layout.get('B').get(2)[1][4],.5);
+ assert.equal(layout.get('B').get(2)[1][5],-2.5);
+ const lanes=laneCache(net);
+ assert.equal(lanes(new Set(['A']),.1).size,0);
+ assert.equal(lanes(new Set(['A','B']),1.7).size,0);
+ assert.equal(lanes(new Set(['B','A']),.1).get('B'),lanes(new Set(['A','B']),.3).get('B'));
+ assert.equal(src,JSON.stringify(net))
+});
+test('Un cruce perpendicular y vías alejadas no alteran la geometría',()=>{
+ const net={lines:{L1:{paths:[0]},L2:{paths:[1]},L3:{paths:[2]}},paths:[
+  [[0,0],[100,0]],[[0,24],[100,24]],[[40,50],[40,-50]]
+ ]};
+ for(const routes of matchLanes(Object.keys(net.lines),net).values()){
+  for(const path of routes.values())assert.ok(path.every(p=>!p[4]&&!p[5]))
+ }
+});
+test('Al acercarse no se corta el contraste ni se acumulan rótulos en móvil',()=>{
+ const style=z=>ink(z,false,true,false,false,4);
+ for(const key of ['weight','alpha','gap'])assert.ok(Math.abs(style(1.499)[key]-style(1.501)[key])<.025);
+ assert.ok(style(4).alpha>.8);
+ assert.equal(style(2).gap,0);
+ assert.ok(labelBudget(390,844,.2).total<labelBudget(1450,900,.2).total)
+});
+test('Servicios estáticos de cada zona con referencia, coordenadas y distancias ordenadas',()=>{
+ const precache=swSource();
+ for(const c of ['vg','bi','ss','ar']){
+  const path='data/services-'+c+'.json',data=JSON.parse(readFileSync('public/'+path,'utf8'));
+  assert.ok(precache.includes(path));
+  assert.match(data.asOf,/^\d{4}-\d\d-\d\d$/);assert.match(data.source,/OpenStreetMap/);
+  const items=nearbyServices(data,c,townCentre(c));
+  assert.ok(items.length>30);
+  const types=new Set();
+  for(const [i,p] of items.entries()){
+   assert.ok(categories[p.kind]);types.add(p.kind);
+   assert.equal(town(p.place.x,p.place.z),c,p.place.service);
+   assert.match(p.place.url,/^https:\/\/www\.openstreetmap\.org\/(way|node)\/[0-9]+$/);
+   assert.ok(i===0||items[i-1].meters<=p.meters)
+  }
+  assert.equal(serviceResults(items,'','',false).length,types.size);
+  assert.ok(serviceResults(items,'','',true).every(p=>p.chair===1));
+  assert.ok(serviceResults(items,'pmr','',false).every(p=>p.kind==='pmr'))
+ }
+});
+test('Se distingue acceso limitado de confirmado y se busca por calle sin tildes',()=>{
+ const data={rows:[['wc',3,4,'n1','Álava',2],['wc',6,8,'n2','Alava',1],['wc',0,1,'n3','Álava']]};
+ const a=nearbyServices(data,'vg',{x:0,z:0});
+ assert.deepEqual(serviceResults(a,'wc','alava',false).map(p=>p.meters),[1,5,10]);
+ assert.deepEqual(serviceResults(a,'','Álava',true).map(p=>p.meters),[10]);
+ assert.deepEqual(serviceResults(a,'lift','',false),[])
+});
+
+test('Los GTFS reales de TG1 y TG2 no intercambian colores en el corredor central',()=>{
+ const net=JSON.parse(readFileSync('public/data/network.json','utf8'));
+ const lanes=matchLanes(['TG1','TG2'],net);
+ for(const [k,lines] of lanes){
+  let directions=0;
+  for(const path of lines.values()){
+   const centre=path.filter(([x,z])=>x>-900&&x<300&&z>-850&&z<300);
+   if(centre.length<10)continue;
+   const lane=(k==='TG1'?-1:1)*Math.sign(centre.at(-1)[1]-centre[0][1]);
+   assert.ok(centre.every(p=>Math.sign(p[4])===lane),k);
+   directions++
+  }
+  assert.ok(directions>=2)
+ }
+});

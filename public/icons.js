@@ -1,4 +1,10 @@
 const paths={
+lift:'<rect x="3" y="2" width="18" height="20" rx="3"/><path d="M8 16V7m-3 3 3-3 3 3m5-3v9m-3-3 3 3 3-3"/>',
+accessible:'<circle cx="10" cy="4" r="2"/><path d="m10 8 1 5h6l2 6 2-1M10 9h6M7 10a6 6 0 1 0 7 7"/>',
+toilet:'<circle cx="6" cy="4" r="1.8"/><circle cx="18" cy="4" r="1.8"/><path d="M3 13V9h6v4M5 10v11m2-11v11m10-12-3 7h8l-3-7zm0 7v5m2-5v5M12 3v18"/>',
+water:'<path d="M12 2c-2 4-7 9-7 13a7 7 0 0 0 14 0c0-4-5-9-7-13zm-3 13a3 3 0 0 0 3 3"/>',
+repair:'<path d="M14 4a5 5 0 0 0-1 6L3 19l2 2 10-9a5 5 0 0 0 6-6l-3 3-3-3 3-3a5 5 0 0 0-4 1Z"/>',
+charge:'<path d="m13 2-9 12h7l-1 8 10-13h-8z"/>',
 blocks:'<path d="M2 21h20M4 20V8l9-5v17m0-12 7 3v9m-13-9 3-1.6M7 15l3-1.6M16 13v1m0 3v1"/>',
 wheel:'<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.2"/><path d="M3 9.5 10 11m4 0 7-1.5M12 14v7M4 13l4 2 2 5m10-7-4 2-2 5"/>',
 settings:'<path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>',

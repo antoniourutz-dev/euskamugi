@@ -58,6 +58,7 @@ export function showBoard({point,zone,mapFirst=false,following=false,error,field
     <div class="zb-row"><small id="zb-nearby"></small>
     <select id="zb-range" aria-label="Radio de búsqueda"><option value="400">400 m</option><option value="900" selected>900 m</option><option value="2000">2 km</option></select></div>
    </div>
+   <button id="zb-services" aria-haspopup="dialog" hidden>${icon('radar',18)} Servicios cercanos</button>
    <button id="zb-wide" hidden>${icon('full',17)} Ver mapa completo</button>
    <details id="zb-mapbox" hidden><summary>Ver paradas en el mapa</summary><div id="zb-map" aria-label="Paradas cercanas"></div><small id="zb-mapnote"></small></details>
    <button id="zb-plan" hidden>${icon('directions',17)}<span></span></button>
@@ -171,6 +172,7 @@ export function showBoard({point,zone,mapFirst=false,following=false,error,field
   $('plan').querySelector('span').textContent=field==='target'?'Usar como destino':p.gps?'Viajar desde mi ubicación':'Viajar desde aquí';
   $('range').value=p.centre?'2000':'900';
   for(const b of $('quick').children)b.setAttribute('aria-pressed',String(!!p.centre&&p.c===b.dataset.city));
+  $('services').hidden=!town(p.x,p.z);
   $('wide').hidden=false;
   reset(false);
   if(mapFirst&&p.gps){mapFirst=false;explore()}
@@ -183,7 +185,7 @@ export function showBoard({point,zone,mapFirst=false,following=false,error,field
   const chosen=time.value&&day+'T'+time.value>t.day+'T'+hm(t.time);
   const extra=until&&future&&arrival>=0?{day,at:hm(arrival),when:'arrive'}:
     !now&&chosen?{day,at:time.value,when:'depart'}:{};
-  if(as==='target')transferToDoor(field==='target'?other:undefined,next,extra);
+  if(as==='target')transferToDoor(field==='target'&&other?other:p.serviceFrom||undefined,next,extra);
   else transferToDoor(next,field==='origin'?other:undefined,extra)
  }
  $('plan').onclick=()=>travel(place,field);
@@ -368,6 +370,12 @@ export function showBoard({point,zone,mapFirst=false,following=false,error,field
   const focus=chosen?stop:$('wide');
   focus.focus({preventScroll:true});focus.scrollIntoView({block:'nearest'})
  }
+ $('services').onclick=async()=>{
+  const anchor=place,city=town(anchor.x,anchor.z);
+  if(!city)return;
+  const {services}=await import('./services.js');
+  if(box.open)services({city,anchor,view:p=>{select(p);explore()},plan:p=>travel(p,'target')})
+ };
  $('wide').onclick=explore;
  $('schedule').onclick=()=>backToBoard();
  box.oncancel=e=>{
