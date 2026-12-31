@@ -1,3 +1,4 @@
+import {streetTour,cameraDistance,chase,viewAngle} from './bizi-tour.js';
 import {lineView} from './line-view.js';
 import {atHome,homeView,smallView,viewOffset} from './city-view.js';
 import {lineGroups,setGroup,groupButtons} from './transit-groups.js';
@@ -17,10 +18,8 @@ import {directory,central,train} from './directory.js';
 import {interchange,routeButtons} from './hubs.js';
 import {assistant} from './assistant.js';
 import {restrict,disruptions} from './context.js';
-import {cabSystem} from './cab.js';
 import {prepareCity} from './architecture.js';
-const driverButton='<button class="action cabEntry" data-drive="1">'+icon('wheel',20)+'Entrar en cabina</button>';
-let cab,plan,dir,hubs,placesData,advisor;
+let plan,dir,hubs,placesData,advisor;
 let mob,mobTab=false,lastDetails='',lastHead='';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[<>"'&]/g,c=>({'<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;'}[c]));
@@ -38,7 +37,7 @@ const formatDate=d=>new Date(Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6))
 const setText=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text};
 const narrowSize=matchMedia('(max-width:760px), (max-height:510px)');
 for(let el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
-let locationDot,cam,map,net,city,day,scheduled=[],trips=[],fleet=[],allFleet=[],pick=null,follow=false,filter=new Set(primary),extra=[],enabledCount=0;
+let miniatureRide,locationDot,cam,map,net,city,day,scheduled=[],trips=[],fleet=[],allFleet=[],pick=null,follow=false,filter=new Set(primary),extra=[],enabledCount=0;
 let feeds={},idx,now=0,mode='live',auto=false,initial=true,busy=false,playing=true,speed=10,simTime=43200,frameDirty=true,paintDirty=true,lastSecond=-1,occluded=[],keys,tipTimer,counts={},lastPoll=0,failedReason='',retryDay=false;
 window.addEventListener('maplighting',()=>dirty());
 function dirty(){frameDirty=paintDirty=true}
@@ -50,7 +49,7 @@ function tell(msg){
   $('notice').hidden=false;setText('notice',msg);clearTimeout(tipTimer);tipTimer=setTimeout(()=>$('notice').hidden=true,3500)
 }
 function refreshClips(){
- occluded=['advisor','journey','quickPlan','cancelMark','returnPlan','layers','expand','modes','reason','right','panel','navigation','quickMob','mobileInfo','legend','touchFly','playback'].filter(id=>!$(id).hidden).flatMap(id=>id==='right'?[...$(id).children]:[$(id)]).map(el=>el.getBoundingClientRect()).filter(b=>b.width).map(b=>[b.left-5,b.top-4,b.width+10,b.height+8]);
+ occluded=['advisor','journey','quickPlan','cancelMark','returnPlan','layers','expand','modes','reason','right','panel','navigation','quickMob','mobileInfo','legend','playback'].filter(id=>!$(id).hidden).flatMap(id=>id==='right'?[...$(id).children]:[$(id)]).map(el=>el.getBoundingClientRect()).filter(b=>b.width).map(b=>[b.left-5,b.top-4,b.width+10,b.height+8]);
 }
 function offset(){
  return viewOffset(innerWidth,innerHeight,$('layers').offsetWidth,$('panel').offsetWidth,mode==='sim')
@@ -173,16 +172,14 @@ function station(sid){
  cam.move({x:s.x,z:s.z,dist:Math.min(134,cam.target.dist),tilt:54,...offset()});
 }
 function followPoint(v){
- const back=!v.t.op?14:['A','B'].includes(v.t.k)?8:5;
- const x=v.x-Math.sin(v.yaw)*back,z=v.z-Math.cos(v.yaw)*back;
- return {x,z}
+ const {x,z}=chase(v);return {x,z}
 }
 function track(v){
  if(!v)return;
  display.restore();
  if(!filter.has(v.t.k)){filter.add(v.t.k);lineState()}
  openPanel({uid:v.t.uid,k:v.t.k,dest:v.t.dest});
- cam.move({...followPoint(v),dist:compact()?149:102,tilt:62,yaw:(v.yaw*180/Math.PI+48+540)%360-180,...offset()})
+ cam.move({...followPoint(v),dist:cameraDistance(v.t,innerWidth,innerHeight)*(compact()?1.35:1.04),tilt:57,yaw:(v.yaw*180/Math.PI+viewAngle(v.t,innerWidth,innerHeight)+540)%360-180,...offset()})
 }
 function focusLine(k){
  if(!filter.has(k)){filter.add(k);lineState()}
@@ -393,7 +390,7 @@ function renderPanel(force=false){
      body+=metric(hold?'Salida':'Llegada',hms(v.eta)+' · '+arrivals(v.eta));
      body+=metric('Desvío horario',mode==='sim'?'Horario teórico':delayText(v.delay));
      if(v.gps)body+=metric('Lectura GPS',hms(local(t.g.stamp).time)+(t.g.pos.speed!=null?' · '+Math.round(t.g.pos.speed*3.6)+' km/h':''));
-     body+=driverButton+(follow?'<div class="followActions"><button type="button" data-center-vehicle>'+icon('focus',17)+'Recentrar</button><button type="button" data-follow="1">Dejar de seguir</button></div><small class="followHint">Arrastra para girar. Desplaza la vista con dos dedos o con Mayús y arrastre. Pellizca o usa la rueda para acercarte.</small>':'<button class="action" data-follow="1">'+icon('focus',18)+'Seguir vehículo</button>');
+     body+=(follow?'<div class="followActions"><button type="button" data-center-vehicle>'+icon('focus',17)+'Recentrar</button><button type="button" data-follow="1">Dejar de seguir</button></div><small class="followHint">Arrastra para girar. Desplaza la vista con dos dedos o con Mayús y arrastre. Pellizca o usa la rueda para acercarte.</small>':'<button class="action" data-follow="1">'+icon('focus',18)+'Seguir vehículo</button>');
      if(t.diverted)body+='<p class="warn">'+esc(t.diverted)+' · Hay paradas suspendidas. Se representa el trazado habitual.</p>';
      body+=relatedAlerts(next,pick.k,t);
      if(i<t.points.length-1)body+='<h3>Siguientes paradas</h3>';
@@ -407,7 +404,7 @@ function renderPanel(force=false){
  }else{
    const k=pick.k,l=net.lines[k],active=allFleet.filter(v=>v.t.k===k);
    head='<div class="frow">'+chip(k)+(l.op?'TUVISA':'Euskotren')+'</div><h2>'+esc(nameOf(net,k))+'</h2><small>'+(counts[k]||0)+' viajes · '+active.length+' en circulación</small>';
-   body=driverButton+relatedAlerts(null,k)+'<h3>Vehículos en ruta</h3>';
+   body=relatedAlerts(null,k)+'<h3>Vehículos en ruta</h3>';
    body+=active.map(v=>'<button class="entry" data-trip="'+esc(v.t.uid)+'">'+icon(type(k),19)+'<span>'+esc(v.t.dest)+'<small>'+esc(net.stops[v.t.points[v.i][0]].name)+'</small></span><strong>'+arrivals(v.eta)+'<small>'+(mode==='sim'?'Simulada':v.gps?'Con GPS':'Estimada')+'</small></strong></button>').join('')||'<p>Sin vehículos a esta hora.</p>';
    const ids=new Set();
    let patterns=net.patterns.filter(p=>p.k===k).sort((a,b)=>b.points.length-a.points.length);
@@ -445,11 +442,11 @@ function info(){
  '<h3>Movilidad</h3><p>El Ayuntamiento de Vitoria-Gasteiz proporciona <a href="https://www.vitoria-gasteiz.org/wb021/was/contenidoAction.do?idioma=es&uid=app_j34_0202" target="_blank" rel="noopener">cámaras</a> y <a href="https://www.vitoria-gasteiz.org/wb021/was/contenidoAction.do?idioma=es&uid=app_j34_0026" target="_blank" rel="noopener">aforos</a> (CC BY 4.0), además de la ocupación de los parkings. La disponibilidad de MugiBIKE procede de Fifteen (GBFS). Las paradas de taxi, los aparcabicis y las vías ciclistas se han extraído de OpenStreetMap. Su cobertura puede ser parcial.</p>'+
  '<h3>Asistente de movilidad</h3><p>Se compara cuánto tardarías en cada alternativa, cuánto caminarías y el margen para el transbordo. La previsión horaria de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> o de <a href="https://www.aemet.es/es/eltiempo/prediccion/municipios/horas/vitoria-gasteiz-id01059" target="_blank" rel="noopener">AEMET</a> se cruza con la hora de cada tramo. Si falta, la luz se calcula con el calendario solar de Vitoria.</p><p>Se consultan los cortes municipales, los sucesos de Trafikoa, los avisos de Moveuskadi, Kulturklik y una selección de eventos deportivos y festivos. Las banderas indican eventos y los triángulos, incidencias. Las horas de afluencia son aproximadas. El mapa conserva las geometrías habituales durante los desvíos y descarta las paradas con suspensión identificada.</p>'+
  '<h3>Cómo llegar</h3><p>El itinerario se calcula en este dispositivo con calles y portales de OpenStreetMap. Las caminatas se estiman a 4,75 km/h. En bici se aplican ritmos diferentes según la vía. Los tramos a pie se dibujan a puntos. Se buscan conexiones de hasta un transbordo, con 45 s para embarcar y 90 s para cambiar de línea, además de la caminata. No se comprueba la accesibilidad de vehículos, obras ni ascensores. <a href="/data/streets.json" target="_blank">Red peatonal y ciclista</a> y <a href="/data/places.json" target="_blank">callejero</a> bajo ODbL 1.0.</p><p><a href="/conexiones.html">Conexiones</a> reúne La Unión, Alavabus, Lurraldebus, el panel municipal y los horarios con ajustes disponibles de <a href="https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia" target="_blank" rel="noopener">Renfe</a>. Conexión con Foronda según Aena. Confirma los enlaces con el operador.</p>'+
- '<h3>Cabina 2.2</h3><p>Elige una línea o selecciona un vehículo y pulsa Entrar en cabina. Pulsa la próxima parada para acercarte a cualquier punto de la línea. Arrastra para mirar a los lados. En manual se simulan la aceleración y la frenada, con dirección y parada asistidas. Las calles, vías, pasos peatonales y andenes proceden de OpenStreetMap. Las alturas combinan plantas del Catastro de Álava con estimaciones. Las fachadas, el mobiliario y el tráfico son recreaciones gráficas.</p><h3>Créditos</h3><p><a href="https://opendata.euskadi.eus/catalogo/-/moveuskadi-datos-de-la-red-de-transporte-publico-de-euskadi-operadores-horarios-paradas-calendario-tarifas-etc/" target="_blank" rel="noopener">Gobierno Vasco · Moveuskadi</a>, Euskotren y TUVISA. Visor independiente. Las previsiones pueden variar.</p>'+
+ '<h3>Maqueta 3D</h3><p>El recorrido sigue el trazado de la línea elegida. Puedes detenerlo, girar la cámara o explorar otra parada. Pulsa Ver red para consultar los horarios. Las alturas combinan datos del Catastro de Álava y estimaciones. Las fachadas, las personas y el mobiliario son ilustrativos.</p><h3>Créditos</h3><p><a href="https://opendata.euskadi.eus/catalogo/-/moveuskadi-datos-de-la-red-de-transporte-publico-de-euskadi-operadores-horarios-paradas-calendario-tarifas-etc/" target="_blank" rel="noopener">Gobierno Vasco · Moveuskadi</a>, Euskotren y TUVISA. Visor independiente. Las previsiones pueden variar.</p>'+
  '<p>Relieve adaptado de Mapzen Terrain Tiles. EU-DEM, información de Copernicus financiada por la Unión Europea. GMTED2010 y SRTM del USGS. ETOPO1 de NOAA.</p><p>Cartografía © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap y colaboradores</a> vía Geofabrik. <a href="/data/city.json" target="_blank">Base derivada ODbL 1.0</a>. Las alturas sin cota se han estimado. <a href="/lib/three-LICENSE.txt" target="_blank">Three.js</a>, <a href="/lib/fflate-LICENSE.txt" target="_blank">fflate</a> y <a href="/lib/manrope-LICENSE.txt" target="_blank">Manrope</a>.</p><button class="action" data-help="1">Ver controles</button>')
 }
 function help(){
- showModal('Controles del mapa','<p>Selecciona un vehículo para seguirlo. Arrastra para girar e inclinar la cámara. Usa Mayús y arrastra, desliza dos dedos o pulsa las flechas para desplazar el encuadre. Recentrar devuelve el vehículo al centro. Para salir pulsa Dejar de seguir.</p><h3>Transporte</h3><p>Ocultar apaga un grupo completo. Mostrar lo enciende y Solo deja visible ese grupo.</p><h3>Ratón y pantalla táctil</h3>'+metric('Mover el mapa','Arrastrar')+metric('Acercar o alejar','Rueda o pellizco')+metric('Girar','Dos dedos o flechas de la brújula')+metric('Inclinar','Botón derecho o al seguir')+metric('Volver a la red completa',icon('focus',18))+'<h3>Vuelo libre</h3>'+metric('Desplazarse','W A S D o flechas')+metric('Girar','Q / E')+metric('Ascender y descender','R / F')+metric('Inclinar','Z / X')+metric('Acelerar','Mayús')+metric('Buscar','/')+metric('Centrar la red','Inicio')+metric('Salir','Esc'))
+ showModal('Controles del mapa','<p>Selecciona un vehículo para seguirlo. Arrastra para girar e inclinar la cámara. Usa Mayús y arrastra, desliza dos dedos o pulsa las flechas para desplazar el encuadre. Recentrar devuelve el vehículo al centro. Para salir pulsa Dejar de seguir.</p><h3>Transporte</h3><p>Ocultar apaga un grupo completo. Mostrar lo enciende y Solo deja visible ese grupo.</p><h3>Ratón y pantalla táctil</h3>'+metric('Mover el mapa','Arrastrar')+metric('Acercar o alejar','Rueda o pellizco')+metric('Girar','Dos dedos o flechas de la brújula')+metric('Inclinar','Botón derecho o al seguir')+metric('Volver a la red completa',icon('focus',18))+'<h3>Teclado</h3>'+metric('Desplazarse','Flechas')+metric('Girar','Q / E')+metric('Acercar y alejar','+ / −')+metric('Inclinar','Z / X')+metric('Buscar','/')+metric('Centrar la red','Inicio')+metric('Salir','Esc'))
 }
 function alerts(){
  const items=idx?.alerts||[];
@@ -487,7 +484,6 @@ function bind(){
  document.addEventListener('click',e=>{
    const b=e.target.closest('button');if(!b)return;
    if('services' in b.dataset)return nearbyServices(chosenPoint());
-   if(b.dataset.drive){cab.open(pick?.uid?allFleet.find(v=>v.t.uid===pick.uid):null,pick?.k);return}
    const {spot:spotId,go,linkStation,board:direction,moreBoard,connection}=b.dataset;
    if(spotId){$('dialog').close();spot(spotId);return}
    if(direction){hubs.tab(direction);return}
@@ -520,7 +516,7 @@ function bind(){
    }
    if(sid||line||ht)$('dialog').close();
    if(sid)station(sid);else if(line)focusLine(line);else if(tg)toggle(tg);else if(trip)track(allFleet.find(v=>v.t.uid===trip));
-   else if(ft){setTracking(!follow);if(follow){cam.move({dist:compact()?149:102,tilt:62});recenter()}renderPanel(true);dirty()}
+   else if(ft){setTracking(!follow);if(follow){cam.move({dist:compact()?92:59,tilt:57});recenter()}renderPanel(true);dirty()}
    else if(b.hasAttribute('data-center-vehicle'))recenter()
    else if(ht)help()
  });
@@ -544,10 +540,8 @@ function bind(){
   leave(){collapse(compact());home();refreshClips()}
  });
  advisor=assistant({get:()=>({mode,day,now,net,idx,pick}),hm,cam,mob,dirty,view:openPanel,plan,offset});
- cab=cabSystem(city,()=>({net,trips,day,now,mode,version:advisor.version,sky:advisor.lightAt}),()=>{lastSecond=-1;dirty();refreshClips()});
- $('board').onclick=()=>cab.open();
  $('sights').onclick=()=>showModal('Vitoria en 3D','<p>Elige un lugar para verlo de cerca. Arrastra con el botón derecho o gira con dos dedos para recorrer el exterior.</p><div id="sightList">'+city.models.map(m=>dir.row(dir.get(m.id))).join('')+'</div>');
- keys=controls(cam,{hit:(...args)=>map.hit(...args)},{pick:select,reset,dirty,tracking:()=>follow,recenter,describe,close,search:openSearch,tell,choose:(x,y)=>plan.mapClick(x,y,map.hit(x,y))});
+ keys=controls(cam,{hit:(...args)=>miniatureRide?.active?null:map.hit(...args)},{pick:select,reset,dirty,tracking:()=>follow||miniatureRide?.active,recenter,describe,close,search:openSearch,tell,choose:(x,y)=>plan.mapClick(x,y,map.hit(x,y))});
 }
 function refreshSummary(){
  advisor?.tick();
@@ -595,6 +589,9 @@ function refreshCalendar(realDay){
 }
 const smooth=smoothPositions();
 let lastFrame=0,lastPaint=0,lastCheck=0;
+function facilities(){
+ return [...mob.items.values()].filter(p=>['taxi','bike'].includes(p.kind)&&mob.on.has(p.kind)).map(p=>({...p,yaw:-.31}))
+}
 function updatePositions(){
    allFleet=trips.filter(t=>now>=t.at[0]&&now<=t.at.at(-1)).map(t=>vehicleAt(t,now)).filter(Boolean);
    smooth(allFleet,now,mode==='live');
@@ -615,7 +612,12 @@ function loop(time){
    lastCheck=Date.now()
  }
  if(Date.now()-lastPoll>=30000&&!busy)poll();
- if(cab.active){cab.tick(time);requestAnimationFrame(loop);return}
+ if(miniatureRide?.active){
+  if(frameDirty||miniatureRide.running&&time-lastPaint>32){
+   miniatureRide.render((time-lastPaint)*.001,colors);lastPaint=time;frameDirty=false
+  }
+  requestAnimationFrame(loop);return
+ }
  keys(dt);
  if(frameDirty){advisor.tick();if(pick?.advisor)renderPanel()}
  const second=now|0;
@@ -630,6 +632,7 @@ function loop(time){
  const moved=cam.animate(dt,follow);
  if(moved||frameDirty||(mode==='live'||playing)&&time-lastPaint>(cam.state.dist<900?15:38)){
    const onMap=display.vehicles?fleet:[];
+   if(frameDirty)miniatureRide?.update(net,filter,facilities());
    if(moved||frameDirty||cam.state.dist<2000&&cam.three)cam.render(onMap,colors,moved||frameDirty,follow||!!pick?.sid,filter,mob.itinerary);
    if(moved||paintDirty)map.paint(filter,pick);
    map.draw(onMap,occluded);locationDot.paint(cam,mob.here,innerWidth,innerHeight);paintDirty=frameDirty=false;lastPaint=time;
@@ -670,7 +673,7 @@ async function init(){
   filter=new Set(setGroup(lines,()=>false,preset,true))
  }
  const actual=local();
- cam=cameraSystem($('city'),city,net);mob=mobility(m,cam,dirty,()=>{if(pick)renderPanel()});mob.layers();map=cartography(cam,city,net,mob);
+ cam=cameraSystem($('city'),city,net,dirty);mob=mobility(m,cam,dirty,()=>{if(pick)renderPanel()});mob.layers();map=cartography(cam,city,net,mob);
  placesData=db;dir=directory(db,net,mob);hubs=interchange({hm,refresh:()=>{if(pick?.spot)renderPanel()}});
  $('layers').hidden=compact();$('expand').hidden=!compact();
  cam.resize(innerWidth,innerHeight);map.resize();home(true);renderLayers();useDay(covered(net,actual.day)?actual.day:net.day);
@@ -695,8 +698,8 @@ async function init(){
  window.addEventListener('pagehide',disposeCamera);
  document.addEventListener('visibilitychange',()=>syncCameras());
  if(entry.get('plan')==='1')plan.start();
- if(location.hash==='#cabina')cab.open();
- window.addEventListener('hashchange',()=>{if(location.hash==='#cabina')cab.open()});
+ miniatureRide=streetTour({code:'vg',city,cam,layer:$('routes'),over:$('vehicles'),draw:dirty});
+ if(!link&&!plan.open)miniatureRide.update(net,filter,facilities());
  setTimeout(()=>{if(initial&&mode==='live')simulate(true,'Esperando a Moveuskadi')},4200);
  requestAnimationFrame(t=>{lastFrame=t;loop(t);$('loading').style.opacity=0;setTimeout(()=>$('loading').hidden=true,360)});
 }

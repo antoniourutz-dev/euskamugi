@@ -2,7 +2,7 @@ import * as T from './lib/three.module.min.js';
 export const season=m=>m===12||m<=2?['#59817b','#758b75','#a68161','#597c73']:m<=5?['#6d9e64','#8fb552','#43896d','#759e51']:m<=8?['#417f60','#477960','#629454','#88a95b']:['#b2783f','#bc5736','#d69639','#68824e'];
 // Convex faces shared by the GPU, map fallback and cab, in local metres.
 export function landmarks3D(region,origin){
- const models=[],limestone='#dac8af',iron='#42556b',white='#e5edf0',tile='#ae6049',blue='#36769e',glass='#39657a',sand='#b69a79';
+ const models=[],limestone='#ffdb9f',iron='#234456',white='#fff8e4',tile='#e46b42',blue='#137d9d',glass='#276480',sand='#eeab70';
  let model;
  function site(id,x,z,rotation,radius){
   const c=Math.cos(rotation),s=Math.sin(rotation);
@@ -22,7 +22,9 @@ export function landmarks3D(region,origin){
   const ring=f=>Array.from({length:n},(_,i)=>[x+Math.cos(i*Math.PI*2/n)*r*f,z+Math.sin(i*Math.PI*2/n)*d*f]);
   rise(ring(1),ring(k),y,h,col,top)
  }
- function gable(x,z,w,d,y,h,roof){rise(rect(x,z,w,d),rect(x,z,w*.84,.03),y,h,roof,roof)}
+ function gable(x,z,w,d,y,h,roof){
+  for(let i=0;i<5;i++)box(x,z,w*(1.042-i*.019),d*(1.07-i*.205),y+i*h/5,h/5+.012,roof,i%2?roof:'#f89750')
+ }
  function cross(x,z,y){box(x,z,1,1,y,6,iron);box(x,z,4,1,y+3,1,iron)}
  // Stylised masses centred on the OSM footprints. Keep the pitches open.
  if(region==='bi'||region==='ss'){
@@ -59,7 +61,7 @@ export function landmarks3D(region,origin){
    box(-8,7,155,52,0,11,sand,limestone);
    box(-26,22,44,37,10,15,limestone,white);
    round(-5,-6,26,32,8,35,glass,'#7cb0bd',.76,14);
-   const steel=['#a6b0bd','#dddcd1','#9caec2','#d3c7b4','#b3c5ca'];
+   const steel=['#7ca8bc','#fff5dc','#86bbce','#ffcc92','#a9d2d3'];
    for(const [x,z,r,d,h] of [[-60,-12,38,19,18],[-38,-29,26,14,24],[-10,-33,15,17,31],[17,-18,23,22,26],[47,-8,45,14,15],[33,12,30,18,19],[7,24,18,14,28]]){
     round(x,z,r,d,8,h*.7,steel,white,1.14,12);
     round(x,z,1.14*r,1.14*d,8+h*.7,h*.3,steel,'#bccad1',.71,12)
@@ -70,7 +72,7 @@ export function landmarks3D(region,origin){
     place('Kursaal',x,z,-.56,55);
     const at=i=>rect(i*4,-i*3,w+i*2,d+i*2);
     for(let j=0;j<h;j+=2){
-     rise(at(j/h),at((j+2)/h),j,2,j%4?'#a1c9d0':'#72abb6','#b6d2d5')
+     rise(at(j/h),at((j+2)/h),j,2,j%4?'#9aeadd':'#57bdc1','#b6d2d5')
     }
     box(4,-3,w-7,d-7,h,.6,'#92bec9')
    }
@@ -140,7 +142,21 @@ export function landmarks3D(region,origin){
  box(0,-47,98,15,0,10,glass,white);box(0,-54,98,2,6,1.6,'#49b6a2');
  site('rail',193,944,.21,51);box(0,0,78,16,0,9,limestone);gable(0,0,80,18,9,4,tile);
  for(let x of [-32,0,32]){box(x,0,14,19,0,14,sand,limestone);gable(x,0,16,21,14,5,tile)}
- for(let x=-35;x<38;x+=5)box(x,-9,2,2,0,6,glass);
+ for(const side of [-1,1]){
+  box(0,8.05*side,78.5,.51,8.42,.51,white);
+  for(let x=-35;x<38;x+=5){
+   const z=side*(Math.abs(x)<7||Math.abs(x)>=25?9.58:8.14);
+   box(x,z,2.95,.49,.09,6.54,white);box(x,z+.23*side,2.59,.48,.2,6.07,glass);
+   box(x,z+.48*side,2.54,.12,4.27,1.27,'#58adc0');box(x,z+.48*side,.19,.175,.1,6.23,white);
+   box(x,z+.63*side,3.54,1.77,6.43,.5,'#14947b')
+  }
+  box(0,side*9.75,4.52,.62,9.11,4.52,iron);
+  box(0,side*10.15,3.77,.31,9.46,3.79,white);
+  box(0,side*10.36,.27,.15,11.06,1.65,iron);
+  box(.55,side*10.36,1.37,.15,11.05,.29,iron)
+ }
+ box(0,15,93,7.6,0,.49,'#98a7af',white);
+ box(0,18.3,92,.41,.5,.067,'#ffb024');
  for(const [id,x,z,a,h] of [['hua',-1190,-584,.22,29],['santiago',665,379,.2,21]]){
   site(id,x,z,a,78);box(0,0,84,38,0,h,white,'#a4b8c5');
   for(let y=1;y<h-2;y+=3.8)box(0,0,84.5,38.5,y,1.9,glass);

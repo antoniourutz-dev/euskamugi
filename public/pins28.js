@@ -1,3 +1,4 @@
+import {propImage} from './bizi-fleet.js';
 import {makeSprites} from './icons.js';
 // Shared collision and selection rules for canvas and Leaflet.
 export function arrange(points,selected,project,w,h,boxes=[]){
@@ -62,7 +63,8 @@ export function placePins(cam,canvas,layer,origin,city,redraw){
    ctx.shadowBlur=6;ctx.shadowOffsetY=3;ctx.shadowColor='#081327a0';
    pill(x,y,r,14,p.tint,active?'white':'#0a1a2e',active?3:2);
    ctx.shadowBlur=ctx.shadowOffsetY=0;
-   if(img?.naturalWidth)ctx.drawImage(img,x-r+6,y-9,18,18);
+   if(p.kind==='bike'||p.kind==='taxi')ctx.drawImage(propImage('icon-'+p.kind),x-r-2,y-12,32,23);
+   else if(img?.naturalWidth)ctx.drawImage(img,x-r+6,y-9,18,18);
    if(text){ctx.fillStyle='#0a1a2e';ctx.font='800 13px Manrope, sans-serif';ctx.fillText(text,x+9,y+.5)}
   }
   ctx.restore()

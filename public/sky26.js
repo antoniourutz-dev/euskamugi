@@ -1,3 +1,4 @@
+import {streetTour,cameraDistance,chase,viewAngle} from './bizi-tour.js';
 import {localGeometry} from './geometry27.js';
 import {atHome,homeView,urbanLayout,smallView} from './city-view.js';
 import {positionPin} from './map-position.js';
@@ -56,6 +57,7 @@ export function skyView(c,city,select){
  localModel(city,c,origin);
  const ground=document.getElementById('ground'),canvas=document.getElementById('fleetCanvas'),layer=document.getElementById('trackCanvas');
  const cam=cameraSystem(ground,city,{day:local().day,lines:{},stops:{},patterns:[],paths:[]},()=>draw(true)),ctrl=new AbortController();
+ const ride=streetTour({code:c,city,cam,layer,over:canvas,draw});
  const mixed={
   mapLines(){},
   hit(x,y){const place=frame.mobility&&pins?.hit(x,y);return place?{place}:null},
@@ -125,12 +127,17 @@ export function skyView(c,city,select){
    if(!chart&&!frame.journey){canvas.width=W;canvas.height=H}
   }
   const dt=Math.min(.05,(t-last)/1000);last=t;
+  if(ride.active){
+   if(!dirty&&!ride.running)return;
+   ride.render((t-frameTime)*.001,colors);dirty=false;frameTime=t;
+   if(ride.running)raf=requestAnimationFrame(loop);return
+  }
   const age=Math.max(0,Math.min(4.5,(t-sample)*.001));
   for(const v of tracked){
    v.d=v.raw.d+(v.raw.simulated?Math.min(age,1):age)*v.raw.speed;
    const p=along(v.t.path,v.d);
    v.x=p.x;v.z=p.z;v.yaw=p.yaw;
-   if(v.raw.uid===follow&&!suspended)cam.move({x:v.x,z:v.z})
+   if(v.raw.uid===follow&&!suspended){const {x,z}=chase(v);cam.move({x,z})}
   }
   if(frame.journey&&trip?.playing&&trip.step(dt))center();
   const moving=cam.animate(dt,!!follow&&!suspended),change=dirty||moving||wasMoving;
@@ -163,7 +170,7 @@ export function skyView(c,city,select){
   render(t)
  }
  function draw(base=false){dirty||=base;if(!raf)raf=requestAnimationFrame(render)}
- const tracking=()=>!!follow&&!suspended;
+ const tracking=()=>ride.active||!!follow&&!suspended;
  const center=(snap=false)=>{
   if(follow){
    suspended=false;cam.move({...neutral,...layout.offset});draw(true);return
@@ -193,7 +200,10 @@ export function skyView(c,city,select){
  }
  const zoom=f=>{cam.zoom(f);draw(true)},focus=(p,dist)=>{
   if(trip){trip.stop();tourState()}
-  suspended=false;layout=urbanLayout(W,H);cam.move({...neutral,...layout.offset,...relative(p),dist:dist||(p.uid?(smallView(W,H)?149:102):p.times?430:1150),tilt:p.uid?62:46},!!p.accuracy);draw(true)
+  suspended=false;layout=urbanLayout(W,H);
+  const v=tracked.find(v=>p.uid&&v.raw.uid===p.uid);
+  const pose=v?chase(v):relative(p);
+  cam.move({...neutral,...layout.offset,...pose,...(v?{yaw:pose.yaw+viewAngle(v.t,W,H)}:{}),dist:dist||(v?cameraDistance(v.t,W,H)*(smallView(W,H)?1.35:1.04):p.times?430:1150),tilt:p.uid?56:46},!!p.accuracy);draw(true)
  };
  function fit(points){
   if(!points.length)return;
@@ -222,6 +232,7 @@ export function skyView(c,city,select){
   signal:ctrl.signal,tracking,draw:()=>draw(true),
   start(){if(trip?.playing){trip.stop();tourState()}},
   tap(x,y,touch){
+   if(ride.active)return;
    if(frame.choosePoint){
     const p=cam.groundAt(x,y);
     frame.choosePoint(p.x+origin.x,p.z+origin.z);return
@@ -284,6 +295,7 @@ export function skyView(c,city,select){
    if(minute!==lightMinute||data.weather!==previous.weather){lightMinute=minute;cam.light(sunlight(data.weather,now.day,now.time));dirty=true}
    if(data.journey){
     if(!previous.journey){
+     ride.end();
      const ctx=layer.getContext('2d');
      ctx.save();ctx.resetTransform();ctx.clearRect(0,0,layer.width,layer.height);ctx.restore();
      tracked=[];follow=null;enabled=new Set();choice=null;visibleKey='';
@@ -304,10 +316,12 @@ export function skyView(c,city,select){
    sample=performance.now();
    tracked=data.vehicles.filter(v=>net.paths[v.pi]).map(v=>{
     const pos=relative(v);
-    return {raw:v,...pos,d:v.d,gps:v.gps,t:{op:net.lines[v.k].op,mode:v.mode,k:v.k,label:v.k,path:net.paths[v.pi],dest:v.dest,uid:v.uid,g:v.gps?pos:null,livery:livery[v.op]}}
+    return {raw:v,...pos,d:v.d,gps:v.gps,t:{section:['metro_bilbao','euskotren'].includes(net.lines[v.k].operator)&&net.lines[v.k].mode==='rail',guideStop:v.d,op:net.lines[v.k].op,operator:net.lines[v.k].operator,mode:v.mode||net.lines[v.k].mode,k:v.k,label:v.k,path:net.paths[v.pi],dest:v.dest,uid:v.uid,g:v.gps?pos:null,livery:livery[v.op]}}
    });
+   const facilities=(data.mobility?.points||[]).filter(p=>['taxi','bike'].includes(p.kind)).map(p=>({...p,...relative(p),yaw:-.32}));
+   ride.update(net,enabled,facilities);
    draw()
   },
-  dispose(){locationDot.remove();layer.width=canvas.width=1;ctrl.abort();cancelAnimationFrame(raf);cam.dispose();ground.style.filter=''}
+  dispose(){ride.dispose();locationDot.remove();layer.width=canvas.width=1;ctrl.abort();cancelAnimationFrame(raf);cam.dispose();ground.style.filter=''}
  }
 }

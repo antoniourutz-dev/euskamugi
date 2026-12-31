@@ -48,7 +48,7 @@ html body{font-family:Nunito,Manrope,system-ui,sans-serif}
 .toggle[aria-checked=false]{background:#afc5ce}
 .toggle[aria-checked=false]:after,.toggle:after{background:white}
 #layers .summary,#urban .summary{background:#f3f9f8}
-#navigation #board,#navigation #pilot,#navigation #showFleet,#navigation [data-install],#right #findMe,#right #sights{color:#047565}
+#navigation #showFleet,#navigation [data-install],#right #findMe,#right #sights{color:#047565}
 :is(#layers,#urban) :is(#mobBody,#mobility28,#results,#urbanResults,#sources26,#visible29,.areaControl,#route27,.moreLines){--mint:#72f1cf;--ink:#f4fbfc;--muted:#c0d8e2;--line:#ffffff2e;color:#eef8fc;background-color:#143e53}
 #urban .areaControl{border-radius:11px}
 #urban #sources26{color:var(--muted);background:#eff7f7}
@@ -65,3 +65,55 @@ html body{font-family:Nunito,Manrope,system-ui,sans-serif}
 #journey .goBar button:first-child,#inputForm #go{background:linear-gradient(#ffab2f,#fa791d);color:#fff;box-shadow:0 3px 0 #c0580a;text-shadow:0 1px 2px #99440d;font-size:1rem}
 body:not(.urbanMode) #side:has(#inputForm:not([hidden])){background:linear-gradient(#126279,#123e53 88%)} 
 @media(max-width:760px){#layers,.urbanMode #side{border-radius:21px 21px 0 0}#modes{border-radius:15px}}
+
+/* The ride is an alternate camera on the geographical canvas. */
+.bus26 canvas{position:absolute;right:calc(100% - 4px);top:-5px;width:47px;height:34px;filter:drop-shadow(0 2px 2px #092b4d52);pointer-events:none}
+#viewer .rideOpen,#cityHud .rideOpen,.rideHud button,.rideHud header,.rideHud .rideBar,.rideTools{display:flex;align-items:center;justify-content:center;gap:8px;font-family:Nunito,Manrope,system-ui,sans-serif;font-weight:800;border:0;color:#153f52;background:#fffefa;border-radius:20px;box-shadow:0 4px 0 #c6dddc,0 6px 0 #15445363,0 12px 24px #0c393e33}
+#viewer .rideOpen,#cityHud .rideOpen{position:fixed;left:calc(50% + 124px);bottom:86px;padding:10px 18px;font-size:15px;z-index:9;color:#fff;background:#057a70;border-radius:16px;box-shadow:0 4px 0 #02565d,0 7px 16px #163c4847;pointer-events:auto}
+body.sim #viewer .rideOpen,body.sim #cityHud .rideOpen{bottom:111px}
+#viewer .rideOpen:hover,#cityHud .rideOpen:hover{background:#00645e}
+.rideHud[hidden],#cityHud .rideOpen[hidden],#viewer .rideOpen[hidden],body:has(#journey:not([hidden])) .rideOpen,body.inspect .rideOpen,.isTrip .rideOpen,.rideHud button:disabled{display:none!important}
+body.ridingBizi :is(#viewer,#chart)>:not(#map,#sky,#loading,#credit,#cityHud),body.ridingBizi #cityHud>:not(#credit),body.ridingBizi #side,body.ridingBizi #legend27,body.ridingBizi #osm,body.ridingBizi #credit,body.ridingBizi .mapPosition{visibility:hidden!important;pointer-events:none!important}
+body.ridingBizi :is(#map,#sky,#chart){width:100%;height:100%;inset:0}
+.rideHud{position:fixed;inset:0;pointer-events:none;z-index:150;--gap:clamp(12px,2.4vw,27px);--head:calc(env(safe-area-inset-top) + var(--gap));--foot:calc(env(safe-area-inset-bottom) + 32px);font-size:16px}
+.rideHud button,.rideHud a,.rideTools,.rideHud .rideBar,.rideHud header{pointer-events:auto}
+.rideHud button{font-size:16px;cursor:pointer;min-height:44px;min-width:44px;border-radius:14px;transition:transform .14s,filter .14s}
+.rideHud button:hover{filter:brightness(.95);transform:translateY(-2px)}
+.rideHud button:focus-visible,.rideOpen:focus-visible{outline:3px solid white;outline-offset:5px}
+.rideHud button:active{transform:translateY(2px)}
+.rideHud header{position:absolute;top:var(--head);left:var(--gap);gap:17px;min-height:54px;padding:0 20px}
+.rideHud header a{text-decoration:none;color:#153f52;font-size:25px;letter-spacing:-.05em;line-height:1}
+.rideHud header b span{color:#009783}
+.rideHud header>span{padding-left:16px;border-left:2px solid #d5e8e4;color:#276179}
+.rideHud [data-do=exit]{position:absolute;right:var(--gap);top:var(--head);background:#fffefa;color:#153f52;min-height:53px;padding:0 19px;font-size:17px;border-radius:18px}
+.rideHud [data-do=exit] svg{color:#009783}
+.rideHud .rideTools{position:absolute;right:var(--gap);top:50%;transform:translateY(-50%);flex-direction:column;padding:4px;gap:2px}
+.rideHud .rideTools button{box-shadow:none;background:transparent}
+.rideHud .rideTools button:hover{background:#dcf6ec}
+.rideHud .rideTools button span{font-size:27px}
+.rideHud .rideBar{position:absolute;max-width:calc(100% - 24px);width:max-content;left:50%;transform:translateX(-50%);bottom:var(--foot);gap:11px;padding:10px 13px 12px 12px;border-radius:25px}
+.rideHud .rideBar button{background:#e2f6f1;box-shadow:0 3px 0 #aecfc9;color:#09685f;flex:none;width:50px;height:49px}
+.rideHud .rideBar [data-do=next]{color:#fff;background:linear-gradient(#ffad32,#fb7916);box-shadow:0 4px 0 #c24f0a}
+.rideHud .rideSign{display:flex;align-items:center;gap:14px;min-width:0;margin-right:13px}
+.rideSign>b{background:#104c61;color:white;border-radius:15px;display:grid;place-items:center;min-width:53px;height:53px;padding:0 10px;font-size:20px}
+.rideSign>div{min-width:0;max-width:min(410px,46vw);text-align:left;line-height:1.35}
+.rideSign strong,.rideSign small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rideSign strong{font-size:19px;color:#143e53}
+.rideSign small{font-size:14px;color:#337368}
+.rideHud .rideNote{position:absolute;right:8px;bottom:env(safe-area-inset-bottom);font-size:11px;color:white;text-shadow:0 1px 2px #0e3451;background:#18384fa6;padding:2px 8px;border-radius:5px}
+@media(max-width:760px),(max-height:510px){
+ #viewer .rideOpen,#cityHud .rideOpen{bottom:auto!important;left:12px;top:130px;padding:9px 13px;font-size:13px}
+ .rideHud header{flex-direction:column;align-items:flex-start;gap:3px;padding:7px 14px;border-radius:15px}
+ .rideHud header a{font-size:20px}
+ .rideHud header>span{font-size:12px;border:none;padding:0}
+ .rideHud [data-do=exit]{min-height:47px;padding:0 13px;font-size:15px}
+ .rideHud .rideTools{top:35%;right:9px;padding:0}
+ .rideHud .rideBar{gap:7px;padding:9px 9px 11px 9px;width:calc(100% - 24px);max-width:425px;border-radius:20px}
+ .rideHud .rideSign{gap:9px;margin:0;flex:1}
+ .rideSign>div{max-width:none}
+ .rideSign strong{font-size:16px}
+ .rideSign small{font-size:11.5px;line-height:1.2;white-space:normal}
+ .rideSign>b{font-size:15px;min-width:39px;height:43px;padding:0 6px;border-radius:12px}
+ .rideHud .rideBar button{width:44px;height:43px}
+}
+@media(max-height:510px){.rideHud .rideTools{top:48%}.rideHud .rideBar{bottom:20px;left:12px;transform:none;width:auto}}

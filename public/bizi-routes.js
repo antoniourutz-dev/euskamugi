@@ -17,7 +17,7 @@ export const modes={
  regional:['Autobús','Interurbano','b38feb','Interurbanos']
 };
 export function mapLink(c,id='all'){
- const p=new URLSearchParams({ciudad:c});
+ const p=new URLSearchParams({ciudad:c,maqueta:1});
  if(['bike','taxi','rail'].includes(id)){
   p.set('capa',id);if(c!=='vg')p.set('capas',id)
  }else p.set('lineas',id==='all'?'principales':id);

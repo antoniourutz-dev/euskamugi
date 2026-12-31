@@ -1,6 +1,8 @@
-export const ground='#dbdfcf',terrain=['','#a6d891','#70be85','#8cd47b','#4abaD3','#9ecfb1','#c4d2d4','#d4d7c7','#f7d693'];
+export const ground='#dae5c7',terrain=['','#a6d891','#70be85','#8cd47b','#4abaD3','#9ecfb1','#c4d2d4','#d4d7c7','#f7d693'];
 export const size=15000;
-export function streetColor(w){
+export function streetColor(w,close=false){
+ if(close&&w>=4)return w>=8?'#748c98':'#819aa3';
+ if(close&&w>0)return '#f4e3bf';
  return w===-2?'#838992':w<0?'#61b4cb':w>=10?'#fff9e6':w>=6?'#fffcf5':w>=3?'#f5f5ee':'#e7e8df'
 }
 export const width=w=>w===-2?3:w<0?-w:w>=6?w+3:w+1;
@@ -33,11 +35,12 @@ export function nearby(rows,x,z,r){
 }
 export function terrainMap(city,res,ox=0,oz=0,span=size,existing){
  const detail=span<size;
- const region=list=>detail&&city.bounds?nearby(list,ox,oz,span/2+180):list;
+ const street=span<350;
+ const region=list=>detail&&(city.bounds||street)?nearby(list,ox,oz,span/2+180):list;
  const roads=region(city.r);
  function outside(a,margin=250){
   if(!detail||Math.abs(a[1]-ox)<=span/2+margin&&Math.abs(a[2]-oz)<=span/2+margin)return false;
-  if(!city.bounds)return a[0]!==4&&a.length<120;
+  if(!city.bounds&&!street)return a[0]!==4&&a.length<120;
   // Include long segments crossing this tile even if no vertex falls inside.
   let w=Infinity,n=w,e=-w,s=e;
   for(let i=1;i<a.length;i+=2){w=Math.min(w,a[i]);n=Math.min(n,a[i+1]);e=Math.max(e,a[i]);s=Math.max(s,a[i+1])}
@@ -47,7 +50,7 @@ export function terrainMap(city,res,ox=0,oz=0,span=size,existing){
  const ctx=c.getContext('2d',{alpha:false});
  ctx.fillStyle=ground;ctx.fillRect(0,0,res,res);
  ctx.translate(res/2,res/2);ctx.scale(res/span,res/span);ctx.translate(-ox,-oz);
- if(city.backdrop){
+ if(city.backdrop&&!street){
   const {map,x,z,width,height}=city.backdrop;
   ctx.drawImage(map,x,z,width,height)
  }
@@ -60,16 +63,44 @@ export function terrainMap(city,res,ox=0,oz=0,span=size,existing){
   ctx.beginPath();path(a);ctx.closePath();ctx.fillStyle=terrain[a[0]];ctx.fill();
   if(a[0]===3){ctx.strokeStyle='#80ad80';ctx.lineWidth=1.5;ctx.stroke()}
  }
+ if(street){
+  // Separate curb and road passes to keep pavements out of intersections.
+  ctx.lineJoin=ctx.lineCap='round';
+  for(let pass=0;pass<4;pass++)for(const a of roads){
+   const w=a[0];
+   if(w===-2||outside(a,65))continue;
+   if(w<4&&pass!==0||pass===3&&w<6)continue;
+   ctx.beginPath();path(a);
+   ctx.lineWidth=w<4?width(w):[width(w)+3.36,width(w)+.94,width(w),.162][pass];
+   ctx.strokeStyle=w<4?streetColor(w,true):['#fff0ce','#b2bfb4',streetColor(w,true),'#ffefcc'][pass];
+   if(pass===3)ctx.setLineDash([2.36,3.8]);
+   ctx.stroke();ctx.setLineDash([])
+  }
+  for(const a of roads)if(a[0]===-2&&!outside(a,85)){
+   ctx.beginPath();path(a);
+   for(const [w,c,dash] of [[3.32,'#97a79e'],[2.73,'#748487',true],[1.83,'#445764'],[1.49,'#98a49f']]){
+    ctx.lineWidth=w;ctx.strokeStyle=c;if(dash)ctx.setLineDash([.34,1.28]);ctx.stroke();ctx.setLineDash([])
+   }
+  }
+  // Tiny pavers and grass tufts give the base the same scale as the vehicles.
+  const X=Math.floor(ox-span/2),Z=Math.floor(oz-span/2);
+  for(let i=X;i<X+span;i+=2)for(let j=Z;j<Z+span;j+=2){
+   const k=Math.abs(Math.imul(i+1,17431)^Math.imul(j+1,90107));
+   ctx.fillStyle=k%3===0?'#fffad337':'#305d6010';
+   ctx.fillRect(i+(k%11)*.13,j+(k%7)*.21,k%5===0?.73:.24,.21)
+  }
+  return c
+ }
  ctx.lineJoin=ctx.lineCap='round';
  for(let a of roads){
    if(outside(a,820))continue;
    let w=a[0];ctx.beginPath();path(a);
    if(detail&&w>=5){
-    ctx.lineWidth=width(w)+3.6;ctx.strokeStyle='#c0c6c6';ctx.stroke();
-    ctx.lineWidth=width(w)+1.2;ctx.strokeStyle='#acb7b8';ctx.stroke();
+    ctx.lineWidth=width(w)+3.6;ctx.strokeStyle='#ffedcd';ctx.stroke();
+    ctx.lineWidth=width(w)+1.2;ctx.strokeStyle='#b9cec4';ctx.stroke();
    }
-   ctx.lineWidth=width(w);ctx.strokeStyle=streetColor(w);ctx.stroke();
-   if(w>=10||detail&&w>=6){ctx.lineWidth=detail?.34:1.1;ctx.strokeStyle='#adbcc8';ctx.setLineDash(detail?[3,5]:[6,9]);ctx.stroke();ctx.setLineDash([])}
+   ctx.lineWidth=width(w);ctx.strokeStyle=streetColor(w,span<=1200);ctx.stroke();
+   if(w>=10||detail&&w>=6){ctx.lineWidth=detail?.26:1.1;ctx.strokeStyle=span<=1200?'#fff5ce':'#adbcc8';ctx.setLineDash(detail?[3,5]:[6,9]);ctx.stroke();ctx.setLineDash([])}
  }
  if(detail){
    for(let a of roads){

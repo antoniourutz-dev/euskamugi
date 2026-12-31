@@ -36,7 +36,6 @@ function change(c){
  }
  $('route').href=c==='vg'?'/mapa.html?plan=1':'/viaje.html?ciudad='+c+'&plan=1';
  $('quick').href=mapLink(c);$('hours').href='/horarios.html?zona='+c;$('trip').href='/viaje.html?desde='+c;
- $('cab').hidden=c!=='vg';
  world.prepare(c);choose(cities[c][2].includes(mode)?mode:'all')
 }
 for(const [id,[name]] of Object.entries(cities)){

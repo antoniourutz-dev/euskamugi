@@ -1,3 +1,4 @@
+import {localFacades,sightLines,clipPlots,paintHouse,roofOf,wallOf} from './bizi-blocks.js';
 import * as T from './lib/three.module.min.js';
 import {insertLandmarks,season,paintLandmarks} from './architecture.js';
 import {clamp} from './network.js';
@@ -8,11 +9,9 @@ import {terrainRenderer,baseTerrain} from './terrain-renderer.js';
 const PI=Math.PI, H=PI/180;
 import {paintLand} from './relief29.js';
 import {lighting} from './light29.js';
-const top=['#e3b896','#eed8b0','#d8b099','#d88564','#e9c2a0','#b9cccc','#f8eaca'];
-const sides=['#83a7a5','#afc6be','#ddbf9f','#e3c9aa'];
 const rgb=new T.Color(),matrix=new T.Matrix4();
 function detailTile(scene,tiles,invalidate,span=1100){
- const mid=span>1100,limit=mid?6500:1140;
+ const mid=span>1100,street=span<350,limit=mid?6500:street?195:1140;
  let plane,texture,canvas,pending=false;
  return state=>{
   if(state.dist>limit||mid&&state.dist<950){if(plane)plane.visible=false;return}
@@ -21,13 +20,13 @@ function detailTile(scene,tiles,invalidate,span=1100){
   const {x,z}=state;
   if(pending||plane&&Math.abs(x-plane.position.x)<span*.19&&Math.abs(z-plane.position.z)<span*.19)return;
   pending=true;
-  tiles.paint(canvas,mid?2048:1792,x,z,span,()=>{
+  tiles.paint(canvas,street?2048:mid?2048:1792,x,z,span,()=>{
    if(!plane){
     texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
     plane=new T.Mesh(new T.PlaneGeometry(span,span),new T.MeshBasicMaterial({map:texture,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
-    plane.rotation.x=-PI/2;plane.renderOrder=1;scene.add(plane)
+    plane.rotation.x=-PI/2;plane.renderOrder=street?2:1;scene.add(plane)
    }
-   pending=false;plane.position.set(x,.16,z);texture.needsUpdate=true;
+   pending=false;plane.position.set(x,street?.181:.16,z);texture.needsUpdate=true;
    plane.visible=state.dist<=limit&&(!mid||state.dist>=950);
    if(tiles.async)invalidate?.()
   },()=>{pending=false})
@@ -44,15 +43,16 @@ function districts(items,start){
  return areas.values()
 }
 function blocks(city,scene,lightVector,focus={value:new T.Vector3()},shared){
- const pos=[],col=[],uv=[],index=[],vs=[];
+ const pos=[],col=[],uv=[],plots=[],index=[],vs=[];
+ let plot;
  function vert(x,y,z,c,u,v,light=1){
-  pos.push(x,y,z);rgb.set(c);col.push(rgb.r*light,rgb.g*light,rgb.b*light);uv.push(u,v);
+  pos.push(x,y,z);plots.push(plot);rgb.set(c);col.push(rgb.r*light,rgb.g*light,rgb.b*light);uv.push(u,v);
  }
- let n=0;
  for(let b of city.b){
+  plot=focus.ids.get(b);
   const h=b[0],N=(b.length-1)/2;
   vs.length=0;
-  let m=pos.length/3,roof=top[(n++*47+Math.round(Math.abs(b[1]*3+b[2])))%top.length];
+  let m=pos.length/3,roof=roofOf(b);
   for(let j=0;j<N;j++){
     const x=b[2*j+1],z=b[2*j+2];vs.push(new T.Vector2(x,z));vert(x,h,z,roof,0,-1);
   }
@@ -63,14 +63,16 @@ function blocks(city,scene,lightVector,focus={value:new T.Vector3()},shared){
     const x=b[2*j+1],z=b[2*j+2],x2=b[2*((j+1)%N)+1],z2=b[2*((j+1)%N)+2];
     let len=Math.hypot(x2-x,z2-z);
     if(!len)continue;
-    let c=sides[clamp(Math.round(1.5+sign*((x2-x)*.75-(z2-z)*.6)/len*1.7),0,3)];
+    const light=clamp(.886+sign*((x2-x)*.48-(z2-z)*.38)/len*.37,.59,1.08);
+    const c=wallOf(b),u=len<2?0:Math.max(1,Math.round(len/3.85)),v=Math.max(1,Math.round(h/3.65));
     m=pos.length/3;
-    vert(x,0,z,c,0,0,.49);vert(x2,0,z2,c,len,0,.49);
-    vert(x2,h,z2,c,len,h);vert(x,h,z,c,0,h);
+    vert(x,0,z,c,0,0,.62*light);vert(x2,0,z2,c,u,0,.62*light);
+    vert(x2,h,z2,c,u,v,light);vert(x,h,z,c,0,v,light);
     index.push(m,m+1,m+2,m,m+2,m+3)
   }
  }
  const geo=new T.BufferGeometry();
+ geo.setAttribute('plot',new T.Float32BufferAttribute(plots,1));
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  geo.setAttribute('color',new T.Float32BufferAttribute(col,3));
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(index);
@@ -78,27 +80,31 @@ function blocks(city,scene,lightVector,focus={value:new T.Vector3()},shared){
  mat.forceSinglePass=true;
 
  if(!shared)mat.onBeforeCompile=shader=>{
-  shader.uniforms.vehicleFocus=focus;shader.uniforms.sunState=lightVector;
+  shader.uniforms.sunState=lightVector;
   shader.vertexShader='varying vec2 blockPos;varying vec2 wall; varying float depthM;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nblockPos=position.xz;wall=uv;depthM=-mvPosition.z;');
-  shader.fragmentShader='uniform vec4 sunState;uniform vec3 vehicleFocus;varying vec2 blockPos;varying vec2 wall; varying float depthM;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  clipPlots(shader,focus);
+  shader.fragmentShader='uniform vec4 sunState;varying vec2 blockPos;varying vec2 wall; varying float depthM;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   vec3 wallNormal=normalize(cross(dFdx(vec3(blockPos.x,wall.y,blockPos.y)),dFdy(vec3(blockPos.x,wall.y,blockPos.y))));
   float direct=max(0.0,dot(wallNormal,normalize(sunState.xyz)));
   float day=sunState.w;
   vec3 daylight=mix(vec3(.06,.13,.24),vec3(.9,.93,.97),day);
   diffuseColor.rgb*=daylight*(1.+direct*day*.23);
   diffuseColor.rgb+=day*vec3(.032,.036,.034);
-  if(vehicleFocus.z>0.001){
-    vec2 delta=blockPos-vehicleFocus.xy;
-    vec2 dir=normalize(cameraPosition.xz-vehicleFocus.xy+vec2(.0001));
-    float front=clamp(dot(delta,dir),0.0,33.0);
-    float d=length(delta-dir*front);
-    diffuseColor.a*=mix(1.0,0.10+0.90*smoothstep(28.0,54.0,d),vehicleFocus.z);
-  }
-  if (wall.y>1.0 && depthM<1700.0){
-    vec2 grid=wall/vec2(3.55,3.18);vec2 p=fract(grid);
-    float lit=fract(sin(dot(floor(grid),vec2(8.9,37.25)))*1823.23);
-    if(p.x>0.28&&p.x<0.7&&p.y>0.29&&p.y<0.79){
-      diffuseColor.rgb=mix(diffuseColor.rgb,lit>0.83+day*.18?vec3(0.7,0.50,0.26):mix(vec3(0.013,0.042,0.081),vec3(.066,.145,.205),day),0.7*(1.0-smoothstep(380.0,1700.0,depthM)));
+  if(wall.y<0.){
+    vec2 grid=fract(blockPos/vec2(1.38,1.11));
+    float seams=step(grid.y,.07)+.6*step(grid.x,.07);
+    diffuseColor.rgb*=1.-.118*seams*(1.-smoothstep(100.,410.,depthM));
+  }else if(depthM<1950.0){
+    vec2 p=fract(wall);
+    float lit=fract(sin(dot(floor(wall),vec2(8.9,37.25)))*1823.23);
+    vec3 ivory=vec3(.99,.944,.736)*daylight;
+    float blend=1.-smoothstep(670.,1950.,depthM);
+    if(p.y<.058||p.x<.025)diffuseColor.rgb=mix(diffuseColor.rgb,ivory,.74*blend);
+    if(p.x>.228&&p.x<.772&&p.y>.16&&p.y<.78){
+      bool inset=p.x>.279&&p.x<.721&&p.y>.213&&p.y<.733;
+      bool pane=inset&&abs(p.x-.5)>.018;
+      vec3 glass=lit>.73+day*.28?vec3(1.,.61,.18):mix(vec3(.012,.036,.091),p.y>.53?vec3(.095,.331,.39):vec3(.026,.10,.176),day);
+      diffuseColor.rgb=mix(diffuseColor.rgb,pane?glass:ivory,blend);
     }
   }`);
  };
@@ -120,13 +126,17 @@ function vegetation(city,scene,month){
     }
   }
  }
- const shape=city.bounds?new T.IcosahedronGeometry(1,0):new T.DodecahedronGeometry(1,0);
- const material=new T.MeshLambertMaterial({flatShading:true});
- for(const rows of city.bounds?districts(trees,0):[trees]){
-  const mesh=new T.InstancedMesh(shape,material,rows.length);
+ const shape=new T.BoxGeometry(),material=new T.MeshLambertMaterial();
+ for(const rows of districts(trees,0)){
+  const mesh=new T.InstancedMesh(shape,material,rows.length*3);
   rows.forEach(([x,z,r],i)=>{
-    mesh.setMatrixAt(i,matrix.makeScale(r,r*1.38,r).setPosition(x,r*1.25,z));
-    mesh.setColorAt(i,rgb.set(leaves[i%4]).multiplyScalar(.62))
+    function layer(n,w,h,y,c){
+     mesh.setMatrixAt(i*3+n,matrix.makeScale(w,h,w).setPosition(x,y,z));
+     mesh.setColorAt(i*3+n,rgb.set(c))
+    }
+    layer(0,.39*r,1.28*r,.67*r,'#9b6039');
+    layer(1,r*1.67,r*1.24,1.46*r,i%2?'#15ae79':'#39af62');
+    layer(2,r*1.23,r*.84,2.24*r,i%3?'#88d945':leaves[i%4])
   });
   scene.add(mesh)
  }
@@ -162,7 +172,7 @@ export function cameraSystem(canvas,city,net,invalidate){
  const span=city.bounds?Math.max(east-west,south-north)+4900:size;
  const maxDist=city.bounds?235000:17500;
  const camera=new T.PerspectiveCamera(39,1,1,city.bounds?360000:36000),scene=new T.Scene();
- let tiles,ready,renderer,ctx,drawFleet,drawDetail,buildingFocus,terrainMesh,w=0,h=0,scaleH=1;
+ let animationTime,tiles,ready,renderer,shadow,ctx,drawFleet,drawDetail,buildingFocus,terrainMesh,w=0,h=0,scaleH=1;
  const mat=new T.Matrix4();
  const state={x:0,z:0,dist:4650,tilt:43,yaw:0,ox:0,oy:0,panX:0,panY:0};
  let target={...state};
@@ -187,19 +197,29 @@ export function cameraSystem(canvas,city,net,invalidate){
    const base=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:texture,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:8}));
    base.position.set(x+width/2,-1,z+height/2);base.rotation.x=-PI/2;base.renderOrder=-2;scene.add(base)
   }
-  buildingFocus={value:new T.Vector3()};
+  buildingFocus=sightLines(city);
   let walls;
   for(const b of city.bounds?districts(city.b,1):[city.b])walls=blocks({b},scene,sunState,buildingFocus,walls);
   const close=detailTile(scene,tiles,invalidate),mid=city.bounds?detailTile(scene,tiles,invalidate,7600):null;
-  drawDetail=s=>{mid?.(s);close(s)};
-  scene.add(sky,sun);
-  vegetation(city,scene,+net.day.slice(4,6));insertLandmarks(city.models,scene);drawFleet=net.regional?{render(){}}:streetScene(scene,net,inView)
+  const street=detailTile(scene,tiles,invalidate,224);
+  const facade=localFacades(city,scene,buildingFocus);
+  drawDetail=s=>{mid?.(s);close(s);street(s);facade(s,skyLevel)};
+  // A local shadow frustum follows the camera. The complete city never
+  // needs a second draw just to shade the miniature street.
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
+  sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<740?768:1024,innerWidth<740?768:1024);
+  Object.assign(sun.shadow.camera,{left:-48,right:48,bottom:-48,top:48,near:1,far:259});
+  sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00028;sun.shadow.normalBias=.049;sun.shadow.radius=2;
+  shadow=new T.Mesh(new T.PlaneGeometry(135,135),new T.ShadowMaterial({opacity:.295,color:0x122c53,depthWrite:false}));
+  shadow.rotation.x=-PI/2;shadow.receiveShadow=true;shadow.frustumCulled=false;shadow.renderOrder=4;
+  scene.add(sky,sun,sun.target,shadow);
+  vegetation(city,scene,+net.day.slice(4,6));insertLandmarks(city.models,scene);drawFleet=net.regional?{render(){}}:streetScene(scene,net,inView,city)
  }catch(err){
   if(renderer){tiles?.dispose();throw err}
   city.terrainImage?.close();
   ctx=canvas.getContext('2d',{alpha:false});
   if(!ctx)throw err;
-  city.b.sort((a,b)=>a[2]-b[2]);drawFleet=net.regional?{render(){}}:streetScene(scene,net,inView)
+  city.b.sort((a,b)=>a[2]-b[2]);drawFleet=net.regional?{render(){}}:streetScene(scene,net,inView,city)
  }
  function resize(width,height){
   w=width;h=height;
@@ -219,7 +239,7 @@ export function cameraSystem(canvas,city,net,invalidate){
   camera.updateMatrixWorld(true);
   mat.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   scaleH=h/(2*Math.tan(camera.fov*H/2));
-  scene.fog&&(scene.fog.density=.27/Math.max(1800,dist));
+  scene.fog&&(scene.fog.density=dist<380?.31/Math.max(128,dist):.27/Math.max(1800,dist));
  }
  function project(x,z,y=0){
    const e=mat.elements,q=e[3]*x+e[7]*y+e[11]*z+e[15];
@@ -241,9 +261,9 @@ export function cameraSystem(canvas,city,net,invalidate){
    ctx.fillStyle=ground;ctx.fillRect(0,0,w,h);
    if(city.backdrop)paintLand(ctx,city.backdrop,groundAt,w,h);
    const detail=state.dist<1800,s=scaleH/state.dist;
-   const near=state.dist<640,range=state.dist*(w/h+1.5);
+   const near=state.dist<800,range=state.dist*(w/h+1.5);
    function local(rows){
-    if(!city.bounds||range>6000)return rows;
+    if(range>6000)return rows;
     const old=windows.get(rows),{x,z}=state;
     if(old&&old.r>=range+Math.max(Math.abs(x-old.x),Math.abs(z-old.z))&&old.r<range*2+600)return old.rows;
     const r=range*1.35+300,list=nearby(rows,x,z,r);
@@ -277,11 +297,11 @@ export function cameraSystem(canvas,city,net,invalidate){
     trace(a);
     const wt=width(a[0])*s;
     if(near&&a[0]>=5){
-     ctx.strokeStyle='#546579';ctx.lineWidth=wt+s*3;ctx.stroke();
-     ctx.strokeStyle='#22354c';ctx.lineWidth=wt+s*.6;ctx.stroke()
+     ctx.strokeStyle='#ffecc5';ctx.lineWidth=wt+s*3;ctx.stroke();
+     ctx.strokeStyle='#95a7a5';ctx.lineWidth=wt+s*.6;ctx.stroke()
     }
-    ctx.strokeStyle=streetColor(a[0]);ctx.lineWidth=wt;ctx.stroke();
-    if(near&&a[0]>=6){ctx.setLineDash([3*s,5*s]);ctx.strokeStyle='#8392a1';ctx.lineWidth=s*.17;ctx.stroke();ctx.setLineDash([])}
+    ctx.strokeStyle=streetColor(a[0],near);ctx.lineWidth=wt;ctx.stroke();
+    if(near&&a[0]>=6){ctx.setLineDash([3*s,5*s]);ctx.strokeStyle='#fff4c6';ctx.lineWidth=s*.17;ctx.stroke();ctx.setLineDash([])}
     if(near&&a[0]===-2){ctx.strokeStyle='#9eadbf';ctx.lineWidth=1.65*s;ctx.stroke();ctx.strokeStyle='#233449';ctx.lineWidth=1.22*s;ctx.stroke()}
    }
    const visible=[];
@@ -296,40 +316,27 @@ export function cameraSystem(canvas,city,net,invalidate){
        if(!q.s||q.s>s*1.28){front=true;break}
        closest=Math.min(closest,Math.hypot(b[j]-state.x,b[j+1]-state.z))
       }
-      if(front||focus&&closest<30)continue
+      if(front||focus&&closest<4)continue
     }
     visible.push([p.s,b])
    }
    if(detail)visible.sort((a,b)=>a[0]-b[0]);
    for(const [,b] of visible){
-    if(state.tilt>2){
-     const idx=b.length-2;
-     let prev=project(b[idx],b[idx+1]),last=project(b[idx],b[idx+1],b[0]);
-     for(let i=1;i<b.length;i+=2){
-      const a=project(b[i],b[i+1]),r=project(b[i],b[i+1],b[0]);
-      if(prev.s&&last.s&&a.s&&r.s){
-       ctx.fillStyle=a.x<prev.x?sides[0]:sides[2];ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(prev.x,prev.y);ctx.lineTo(last.x,last.y);ctx.lineTo(r.x,r.y);ctx.closePath();ctx.fill();
-       if(near&&Math.abs(a.x-prev.x)>12&&Math.abs(r.y-a.y)>12){
-        const len=Math.hypot(b[i]-b[i===1?idx:i-2],b[i+1]-b[i===1?idx+1:i-1]);
-        for(let l=1.6;l<len-1;l+=3.8)for(let y=2;y<b[0]-1;y+=3.3){
-         const u=l/len,px=prev.x+(a.x-prev.x)*u,py=prev.y+(a.y-prev.y)*u;
-         const x=px+(last.x+(r.x-last.x)*u-px)*y/b[0],ty=py+(last.y+(r.y-last.y)*u-py)*y/b[0];
-         ctx.fillStyle=skyLevel<.45&&Math.sin(l*y+b[1])>.55?'#ffcd83':'#172f43';
-         ctx.fillRect(x,ty,Math.abs(a.x-prev.x)*1.5/len,Math.abs(r.y-a.y)*1.5/b[0])
-        }
-       }
-      }
-      prev=a;last=r
-     }
-    }
-    trace(b,b[0]);ctx.fillStyle=top[Math.abs(Math.round(b[1]+b[2]))%top.length];ctx.fill()
+    if(detail&&state.tilt>2)paintHouse(ctx,b,project,near,skyLevel,camera.position);
+    else{trace(b,b[0]);ctx.fillStyle=roofOf(b);ctx.fill()}
    }
    paintLandmarks(ctx,city.models,project,state,w,h);
  }
  function render(fleet,colors,mapChange,following,filter,itinerary){
-  if(renderer){buildingFocus.value.set(state.x,state.z,following?clamp((750-state.dist)/290,0,1):0);drawDetail(state);
+  if(renderer){buildingFocus.update(state,following,fleet);drawDetail(state);
    for(const item of scene.children)if(item.material?.map&&item.rotation.x===-PI/2)item.material.color.copy(tint);
-   drawFleet.render(state,fleet,colors,filter,itinerary,skyLevel);renderer.render(scene,camera)}
+   sun.target.position.set(state.x,0,state.z);
+   sun.position.set(sunState.value.x,sunState.value.y,sunState.value.z).normalize().multiplyScalar(118).add(sun.target.position);
+   const nearby=state.dist<181;
+   shadow.position.set(state.x,.188,state.z);
+   shadow.visible=renderer.shadowMap.autoUpdate=nearby;
+   shadow.material.opacity=.12+.19*skyLevel;
+   drawFleet.render(state,fleet,colors,filter,itinerary,skyLevel,animationTime);renderer.render(scene,camera)}
   else if(mapChange)paintFallback(following)
  }
  function animate(dt,tracking=false){
@@ -349,7 +356,7 @@ export function cameraSystem(canvas,city,net,invalidate){
  }
  function move(attrs,snap=false){
   Object.assign(target,attrs);
-  target.tilt=clamp(target.tilt,0,76);target.dist=clamp(target.dist,78,maxDist);
+  target.tilt=clamp(target.tilt,0,76);target.dist=clamp(target.dist,27,maxDist);
   const [x0,z0,x1,z1]=city.travelBounds||[west,north,east,south];
   target.x=clamp(target.x,x0,x1);target.z=clamp(target.z,z0,z1);
   if(snap){Object.assign(state,target);update()}
@@ -365,20 +372,20 @@ export function cameraSystem(canvas,city,net,invalidate){
  }
  function zoom(factor,x,y){
   if(x==null)return move({dist:target.dist*factor});
-  const p=groundAt(x,y);let d=clamp(target.dist*factor,78,maxDist);
+  const p=groundAt(x,y);let d=clamp(target.dist*factor,27,maxDist);
   if(city.bounds||Math.abs(p.x)<8300&&Math.abs(p.z)<8300)move({x:p.x+(state.x-p.x)*d/state.dist,z:p.z+(state.z-p.z)*d/state.dist,dist:d});
   else move({dist:d})
  }
  function streetLayer(context,fleet,colors,enabled,itinerary){
    if(renderer||state.dist>=1050)return;
-   drawFleet.render(state,fleet,colors,enabled,itinerary,skyLevel);
+   drawFleet.render(state,fleet,colors,enabled,itinerary,skyLevel,animationTime);
    software(context,scene,project,camera,skyLevel)
  }
  function dispose(){
   tiles?.dispose();
   window.removeEventListener('maplighting',illuminate);
   scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();for(const m of [o.material].flat())if(m){m.map?.dispose();m.dispose?.()}});
-  renderer?.dispose()
+  sun.shadow?.dispose();buildingFocus?.mask.dispose();renderer?.dispose()
  }
- return {ready,dispose,light,streetLayer,network(n){drawFleet?.network(n)},resize,update,project,groundAt,state,target,hold,move,shift,zoom,render,animate,three:!!renderer,get ppm(){return scaleH/state.dist}}
+ return {ready,dispose,light,setClock(t){animationTime=t},streetLayer,network(n){drawFleet?.network(n)},resize,update,project,groundAt,state,target,hold,move,shift,zoom,render,animate,three:!!renderer,get ppm(){return scaleH/state.dist}}
 }

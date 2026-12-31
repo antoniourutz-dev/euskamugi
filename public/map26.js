@@ -1,3 +1,4 @@
+import {miniature} from './bizi-fleet.js';
 import {positionLayer,positionZoom,locationPreview,imprecise} from './map-position.js';
 import {urbanLayout,zoomAtScale,metresPerPixel} from './city-view.js';
 import {project} from './network.js';
@@ -144,6 +145,12 @@ export function chart({select,pick,chooseCity}){
    let m=moving.get(key);
    if(!m){
     m=L.marker(ll(v),{title:v.k+' · '+v.dest,keyboard:!c||arr.length<40,icon:pin(`<div class="bus26 ${v.gps?'gps26':''}" style="--tint:${tint(v)}">${esc(v.k)}<i></i></div>`,Math.max(33,String(v.k).length*8+15),25)}).addTo(floats);
+    const marker=m.getElement()?.querySelector('.bus26');
+    if(marker){
+     const picture=miniature(v),icon=document.createElement('canvas');
+     icon.width=picture.width;icon.height=picture.height;icon.setAttribute('aria-hidden','true');
+     icon.getContext('2d').drawImage(picture,0,0);marker.prepend(icon)
+    }
     m.on('click',()=>select(m.meta));moving.set(key,m)
    }
    if(m.meta?.gps!==v.gps)m.getElement()?.querySelector('.bus26')?.classList.toggle('gps26',!!v.gps);

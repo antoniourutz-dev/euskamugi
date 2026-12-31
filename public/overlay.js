@@ -1,3 +1,4 @@
+import {miniature} from './bizi-fleet.js';
 import {ink,labelBudget,laneCache} from './line-layout.js';
 import {sections,platforms} from './street-scene.js';
 import {localMarkers,pathOnMap} from './route-drawing.js';
@@ -93,7 +94,7 @@ export function cartography(cam,city,net,mob,custom=null){
   }
   function stroke({line,alpha,weight,c},edge){
    ctx.strokeStyle=edge?'#0c2036':c;
-   ctx.globalAlpha=alpha*(edge?.86:1);
+   ctx.globalAlpha=alpha*(edge?.86:1)*(zoom>3.1?(edge?0:.19):1);
    ctx.lineWidth=weight+(edge?2.35:0);
    ctx.stroke(line)
   }
@@ -262,11 +263,12 @@ export function cartography(cam,city,net,mob,custom=null){
   for(let {x,y,key,v} of first.concat(rest)){
     let k=v.t.k,c=colors[k],chosen=selected?.uid===key;
     if(!chosen&&(used>=budget.total||(counts.get(k)||0)>=budget.perLine||dim&&k!==selected.k))continue;
-    const tag=lineLabel(k),icon=sprites[type(k)],small=compact&&!chosen;
-    const height=small?22:26,fs=small?11.5:12.5;
+    const tag=lineLabel(k),small=compact&&!chosen;
+    const portrait=!close||cam.ppm<3.7;
+    const height=portrait?(small?29:34):24,fs=small?11.5:12.5;
     ui.font=font(800,fs);
-    const tw=ui.measureText(tag).width,ww=Math.round(tw)+(small?29:35);
-    const rise=close?46:compact?23:30;
+    const tw=ui.measureText(tag).width,ww=Math.round(tw)+(portrait?(small?48:58):21);
+    const rise=close?54:compact?26:31;
     const slotsFor=[[0,-rise],[0,rise],[ww*.65+4,-rise*.75],[-ww*.65-4,-rise*.75],[ww*.65+4,rise*.75],[-ww*.65-4,rise*.75],[0,-rise-33],[0,rise+33]];
     let winner=-1;
     for(let opt of new Set([lastSlots[key]??0,0,1,2,3,4,5,6,7])){
@@ -283,14 +285,15 @@ export function cartography(cam,city,net,mob,custom=null){
     if(dim&&!chosen&&selected.k!==k)ui.globalAlpha=.68;
     boxes.push([left-3,top-3,ww+6,height+6]);
     ui.lineWidth=2;ui.strokeStyle=c;ui.beginPath();ui.moveTo(x+dx*6/Math.hypot(dx,dy),y+dy*6/Math.hypot(dx,dy));ui.lineTo(cx,cy);ui.stroke();
-    ui.shadowBlur=9;ui.shadowColor='#050810bb';ui.shadowOffsetY=3;
-    fillBox(ui,left-1.6,top-1.6,ww+3.2,height+3.2,8,chosen?'white':'#0a1a2e');
+    ui.shadowBlur=6;ui.shadowColor='#10344764';ui.shadowOffsetY=3;
+    fillBox(ui,left-1.6,top-1.6,ww+3.2,height+3.2,11,chosen?'#f89d22':'#164457');
     ui.shadowBlur=ui.shadowOffsetY=0;
-    fillBox(ui,left,top,ww,height,6.6,c);
-    const is=small?14:16;
-    if(icon.complete&&icon.naturalWidth)ui.drawImage(icon,left+(small?5:7),cy-is*.5,is,is);
-    ui.textAlign='left';ui.textBaseline='middle';ui.fillStyle='#061727';
-    ui.fillText(tag,left+(small?21:26),cy+.6);
+    fillBox(ui,left,top,ww,height,10,'#fffefa');
+    const a=portrait?(small?34:42):0;
+    if(portrait)ui.drawImage(miniature(v.t),left+.5,cy-(a+7)*.357,a+7,(a+7)*.714);
+    fillBox(ui,left+a+3,top+3,ww-a-6,height-6,7,c);
+    ui.textAlign='center';ui.textBaseline='middle';ui.fillStyle='#102f41';
+    ui.fillText(tag,cx+a/2,cy+.6);
     ui.globalAlpha=1;
     hits.push({key,rect:[left-4,top-4,ww+8,height+8],v});
   }

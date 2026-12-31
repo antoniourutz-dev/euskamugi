@@ -1,3 +1,4 @@
+import {propImage} from './bizi-fleet.js';
 import {cameraHTML} from './camera-images.js';
 import {project} from './network.js';
 import {icon,lineLabel,makeSprites} from './icons.js';
@@ -254,7 +255,8 @@ export function mobility(data,cam,dirty,onData){
      ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x-w/2,y-r,w,h,r*.7);ctx.fill();
      ctx.strokeStyle=currentItem?'#fff':'#0a1a2e';ctx.lineWidth=currentItem?3:2;ctx.stroke();
      const img=sprites[p.kind],s=small?15:18;
-     if(img?.complete&&img.naturalWidth)ctx.drawImage(img,x-extra/2-s/2,y-s/2,s,s);
+     if(p.kind==='taxi'||p.kind==='bike')ctx.drawImage(propImage('icon-'+p.kind),x-extra/2-r*1.23,y-r*.87,2.46*r,1.76*r);
+     else if(img?.complete&&img.naturalWidth)ctx.drawImage(img,x-extra/2-s/2,y-s/2,s,s);
      if(tag){ctx.font='800 12px Manrope';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#07182a';ctx.fillText(tag,x+r-2,y+.5)}
      hits.push({x,y,w,h,place:p.id});boxes.push([x-w/2-2,y-r-2,w+4,h+4])
    }
