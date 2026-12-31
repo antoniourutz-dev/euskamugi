@@ -1,0 +1,67 @@
+@font-face{font-family:Nunito;src:url('/lib/nunito-700Bold.woff') format('woff');font-weight:400 1000;font-display:swap}
+:root{--deep:#12627b;--petrol:#143e53;--leaf:#007665;--paper:#fffefa;--relief:0 4px 0 #c4dce1,0 8px 0 -1px #16445d56,0 12px 24px #123e5a36;--plate:#123c50f7;--mint:#69f1d8;font-family:Nunito,Manrope,system-ui,sans-serif}
+html body{font-family:Nunito,Manrope,system-ui,sans-serif}
+.homeBizi{display:flex;align-items:center;transition:transform .2s}
+.homeBizi:hover{transform:rotate(-5deg) scale(1.09)}
+.vignette{background:linear-gradient(to bottom,#0e496424,transparent 14%,transparent 76%,#174b5636);box-shadow:inset 0 0 74px #0f444927}
+#loading{background:#e2f5ee;color:var(--petrol)}
+#loading small{color:#346273}#loading span{background:#bddcd6;height:5px}#loading span:before{background:#11b9a2;height:5px}
+#right .bearing button,#right .bearing #north span,#right #findMe svg,#legend .estimate,#cityHud #sky28,#cityHud #sky28 svg,#urbanList .group30 button:first-child svg{color:#14536a}
+#right .bearing button:hover,#right #findMe:hover,#expand:hover,#cityHud #sky28:hover{background:#d6f1ed;color:var(--petrol)}
+#legend .estimate{border-color:var(--petrol)}
+#cityHud #sky28,#cityHud #expand,#viewer #expand{background:#fffefa;color:var(--petrol)}
+#cityHud #expand span,#viewer #expand span{color:#007361}
+#layerBody .lineManage,#urbanList .lineManage{background:#fffefa;border-color:#cfe6e2}
+#layerBody .lineManage button,#urbanList .lineManage button{color:#006e64}
+#layerBody .lineManage button:hover,#urbanList .lineManage button:hover{background:#d5f3ed;color:#00665d}
+#legend .station{background:#fff;border:2px solid #163b53}
+#loading em{color:#008e7c}
+#layers,.urbanMode #side,#modes,#advisor,#viewer #right>.surface,#cityHud #right>.surface,#legend,#navigation,#expand,#quickMob,#sky28,#findMe,#light29{
+ --ink:#143e53;--muted:#4b6a78;--line:#dbe9e9;--mint:#007865;--border:#cde2e4;--plate:#fffefa;
+ background:var(--paper);color:var(--ink);box-shadow:var(--relief);border-color:#ffffffe3;backdrop-filter:none;color-scheme:light
+}
+:is(#layers,.urbanMode #side){border-radius:24px}
+:is(#layers,#urban) .brand h1{font-size:1.55rem;color:var(--petrol);letter-spacing:-.05em}
+:is(#layers,#urban) .brand em{color:#00a88c}
+:is(#layers,#urban) .icon,.summary button,#expand span,#advisor span,#advisor svg,#legend span,#modes :is(small,time),.mapbuttons .surface button,.mapbuttons .surface b,#legend,#navigation a,#navigation button,#light29 option{color:var(--petrol)}
+:is(#layers,#urban) .search{background:#eaf4f5;box-shadow:inset 0 0 0 1px #cee4e6}
+:is(#layers,#urban) .search input,:is(#layers,#urban) .search input::placeholder,:is(#layers,#urban) kbd{color:#426374}
+:is(#layers,#urban) #shortcuts button{background:#e7f2f2;color:#17637b}
+:is(#layers,#urban) #shortcuts #plan,#quickPlan{color:#fff;background:linear-gradient(#ffab2f,#fa791d);box-shadow:0 3px 0 #cf5e0e;text-shadow:0 1px 2px #ad500c}
+:is(#layers,#urban) #shortcuts #plan:hover,#quickPlan:hover{filter:saturate(1.2)}
+:is(#layers,#urban) .zoneLinks :is(a,button,#openTerritory),:is(#layers,#urban) :is(.cities27,#otherCities) a{background:#dbf6ed;color:#086958}
+:is(#layers,#urban) :is(.cities27,#otherCities) a{background:#e5f1f5;color:#165674}
+:is(#layers,#urban) :is(#tabs,#mode28,#tabs27) button{color:#527684}
+:is(#layers,#urban) :is(#tabs,#mode28,#tabs27) button[aria-pressed=true]{color:var(--leaf);border-color:var(--leaf)}
+#lineDisplay{background:#e9f4f4;border-color:#cfe5e6}
+#lineDisplay button,#modes .segmented button{color:#3f6376}
+#lineDisplay button[aria-pressed=true],#modes .segmented button[aria-pressed=true]{background:var(--deep);color:white;box-shadow:inset 0 -2px 0 #084459}
+#modes #simulation[aria-pressed=true]{background:#ffcf74;color:#5a390a;box-shadow:inset 0 -2px 0 #eaac54}
+#layerBody .family30,#urbanList .group30{color:var(--petrol);background:#e6f4f2;border-color:transparent}
+#layerBody .family30 small,#urbanList .group30 small,.summary small{color:#466972}
+:is(#layerBody,#urbanList) :is(.family30,.group30) button[data-onlygroup]{color:#007361}
+:is(#layerBody,#urbanList) :is(.family30,.group30) button[data-group]{color:#19586a;background:#fff;border:1px solid #cce2e5}
+:is(#layerBody,#urbanList) :is(.family30,.group30) button[data-on=true]{color:white;background:#14756b}
+#layerBody .lineName,#urbanList .lineName b,#layerBody .lineName b,#urbanList .lineName{color:var(--petrol)}
+:is(#urbanList,#layerBody) .route .pic{background:color-mix(in srgb,var(--c) 31%,white);color:color-mix(in srgb,var(--c) 36%,#072c43)}
+:is(#urbanList,#layerBody) .route:hover,#right .surface button:hover,#navigation :is(a,button):hover,#layers .icon:hover{background:#ddf4ed;color:var(--leaf)}
+.toggle[aria-checked=false]{background:#afc5ce}
+.toggle[aria-checked=false]:after,.toggle:after{background:white}
+#layers .summary,#urban .summary{background:#f3f9f8}
+#navigation #board,#navigation #pilot,#navigation #showFleet,#navigation [data-install],#right #findMe,#right #sights{color:#047565}
+:is(#layers,#urban) :is(#mobBody,#mobility28,#results,#urbanResults,#sources26,#visible29,.areaControl,#route27,.moreLines){--mint:#72f1cf;--ink:#f4fbfc;--muted:#c0d8e2;--line:#ffffff2e;color:#eef8fc;background-color:#143e53}
+#urban .areaControl{border-radius:11px}
+#urban #sources26{color:var(--muted);background:#eff7f7}
+#right #light29{background:#fffefa;color:var(--petrol)}
+#layers button:focus-visible,#urban button:focus-visible,#modes button:focus-visible{outline:3px solid #1f83ba;outline-offset:-3px}
+#dialog,.tnav,#journey,#panel,#urbanSelection,body:not(.urbanMode) #side{background-color:#133e52}
+#dialog,.tnav,#journey,#panel,#urbanSelection{border-radius:20px}
+#journey .journeyHead{background:#fffefa;color:#143e53}
+#journey .journeyHead :is(button,span){color:var(--leaf)}
+#journey #jForm .ends>div,#inputForm .terminals{background:#fffefa;color:var(--petrol);border-color:#b7d3de}
+#journey .ends>div button,#inputForm .terminals label{color:#007865}
+#journey .ends input,#inputForm .terminals input{color:var(--petrol)}
+#journey .ends input::placeholder,#inputForm .terminals input::placeholder{color:#527684}
+#journey .goBar button:first-child,#inputForm #go{background:linear-gradient(#ffab2f,#fa791d);color:#fff;box-shadow:0 3px 0 #c0580a;text-shadow:0 1px 2px #99440d;font-size:1rem}
+body:not(.urbanMode) #side:has(#inputForm:not([hidden])){background:linear-gradient(#126279,#123e53 88%)} 
+@media(max-width:760px){#layers,.urbanMode #side{border-radius:21px 21px 0 0}#modes{border-radius:15px}}

@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 export const inApp=f=>f.replaceAll('\\','/')!=='data/model-ar.json';
 export function swSource(){
  const files=fs.readdirSync('public',{recursive:true}).map(f=>f.replaceAll('\\','/'))
-  .filter(f=>!f.includes('\\')&&/^(?:[\w-]+|(?:lib|data)\/[\w.-]+)\.(?:css|js|html|bin|json|woff2|webmanifest|png|svg)$/.test(f)
+  .filter(f=>!f.includes('\\')&&/^(?:[\w-]+|(?:lib|data)\/[\w.-]+)\.(?:css|js|html|bin|json|woff2?|webmanifest|png|svg)$/.test(f)
     &&inApp(f)&&f!=='sw.js').sort();
  const template=fs.readFileSync('public/sw.js','utf8');
  const digest=createHash('sha256').update(template);

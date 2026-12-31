@@ -8,8 +8,8 @@ import {terrainRenderer,baseTerrain} from './terrain-renderer.js';
 const PI=Math.PI, H=PI/180;
 import {paintLand} from './relief29.js';
 import {lighting} from './light29.js';
-const top=['#d7c6b6','#e8d9c6','#c9b9ae','#c3927c','#dccebc','#d5d3c8','#f2e7d5'];
-const sides=['#919d9f','#acb4b1','#bfbcb3','#d6cbb9'];
+const top=['#e3b896','#eed8b0','#d8b099','#d88564','#e9c2a0','#b9cccc','#f8eaca'];
+const sides=['#83a7a5','#afc6be','#ddbf9f','#e3c9aa'];
 const rgb=new T.Color(),matrix=new T.Matrix4();
 function detailTile(scene,tiles,invalidate,span=1100){
  const mid=span>1100,limit=mid?6500:1140;

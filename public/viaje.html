@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1522">
 <title>Planificador · Euskamugi</title>
-<link rel="icon" href="/brand.svg">
+<link rel="icon" href="/bizi.svg">
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,12 +18,13 @@
 <script defer src="/pwa.js"></script>
 <link rel="stylesheet" href="/zones.css"><link rel="stylesheet" href="/services.css"><link rel="stylesheet" href="/map-tools.css">
 <script type="module" src="/zone-entry.js"></script>
+<link rel="stylesheet" href="/bizi-map.css">
 </head>
 <body class="travel">
-<div id="loading" role="status" hidden><img src="/brand.svg" alt="" width="50"><b><strong id="entryCity"></strong> <em>3D</em></b><small id="loadText"></small><span></span><a id="retryLoad" href="/">Reintentar carga</a></div>
+<div id="loading" role="status" hidden><img src="/bizi.svg" alt="" width="50"><b><strong id="entryCity"></strong> <em>3D</em></b><small id="loadText"></small><span></span><a id="retryLoad" href="/">Reintentar carga</a></div>
 <script src="/startup.js"></script>
 <header class="tnav">
- <a class="wordmark" href="/" aria-label="Volver a Gasteiz 3D"><img src="/brand.svg" alt="" width="34" height="34"><b>Gasteiz <em>3D</em></b></a>
+ <a class="wordmark" href="/" aria-label="Volver a EuskaMugi"><img src="/bizi.svg" alt="" width="34" height="34"><b>Gasteiz <em>3D</em></b></a>
  <nav aria-label="Movilidad"><button id="plannerTab" aria-pressed="true"><span data-icon="directions"></span>Planificador</button><button id="cityTab" aria-pressed="false"><span data-icon="blocks"></span>Ciudades 3D</button><a href="/conexiones.html"><span data-icon="swap"></span>Conexiones</a></nav>
  <div class="topClock"><b id="localClock"></b><span>Hora local</span></div>
  <button class="installApp" data-install title="Instalar Gasteiz 3D" aria-label="Instalar Gasteiz 3D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="21" height="21"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></button>
@@ -32,7 +33,7 @@
  <section id="chart" aria-label="Mapa del viaje">
   <div id="land"></div>
   <div id="cityHud" hidden>
- <button id="expand" class="surface" hidden aria-label="Mostrar líneas"><img src="/brand.svg" alt="" width="32"><b><span id="cityLabel"></span> <em>3D</em></b><span data-icon="menu"></span></button>
+ <button id="expand" class="surface" hidden aria-label="Mostrar líneas"><img src="/bizi.svg" alt="" width="32"><b><span id="cityLabel"></span> <em>3D</em></b><span data-icon="menu"></span></button>
  <div id="modes" class="surface">
   <div class="segmented"><button id="live" aria-pressed="true"><span data-icon="radio"></span>En vivo</button><button id="simulation" aria-pressed="false"><span data-icon="playCircle"></span>Simulación</button></div>
   <div id="clock"><time id="hour">--:--<small>--</small></time><small id="calendar"></small></div>
@@ -130,7 +131,7 @@
     <div id="itActions"><button id="replan" class="go26"><span data-icon="restart"></span>Actualizar rutas</button><button id="returnTrip" class="minor26"><span data-icon="swap"></span>Planificar la vuelta</button></div>
    </section>
    <section id="urban" hidden>
-  <div class="brand"><img src="/brand.svg" width="39" height="39" alt=""><h1><span id="urbanName"></span> <em>3D</em></h1>
+  <div class="brand"><a class="homeBizi" aria-label="Volver a EuskaMugi" title="Elegir ciudad y transporte" href="/"><img src="/bizi.svg" width="39" height="39" alt=""></a><h1><span id="urbanName"></span> <em>3D</em></h1>
    <button id="info" class="icon" aria-label="Información y controles" title="Información y controles" data-icon="info"></button>
    <button id="collapse" class="icon" aria-label="Ocultar líneas" title="Ocultar líneas" data-icon="collapse"></button>
   </div>
@@ -174,4 +175,5 @@
 </main>
  <dialog id="dialog" class="surface"><div class="head"><h2 id="modalTitle"></h2><button id="dismiss" class="icon" aria-label="Cerrar" data-icon="x"></button></div><div id="modalBody"></div></dialog>
 <script type="module" src="/viaje.js"></script>
+<script type="module" src="/bizi-map.js"></script>
 </body></html>

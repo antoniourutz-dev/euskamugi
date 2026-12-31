@@ -1,4 +1,4 @@
-export const ground='#d2dbd0',terrain=['','#adcfa6','#8ebd92','#90c88c','#63b6cf','#b0c9ae','#c9ced0','#d3d4c9','#f3d9a8'];
+export const ground='#dbdfcf',terrain=['','#a6d891','#70be85','#8cd47b','#4abaD3','#9ecfb1','#c4d2d4','#d4d7c7','#f7d693'];
 export const size=15000;
 export function streetColor(w){
  return w===-2?'#838992':w<0?'#61b4cb':w>=10?'#fff9e6':w>=6?'#fffcf5':w>=3?'#f5f5ee':'#e7e8df'

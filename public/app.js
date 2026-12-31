@@ -663,19 +663,26 @@ async function init(){
   const saved=JSON.parse(localStorage.getItem('map29-lines-vg'));
   if(Array.isArray(saved))filter=new Set(saved.map(k=>k==='BEI A'||k==='BEI B'?k.slice(-1):k).filter(k=>net.lines[k]))
  }catch{}
+ const preset=new URLSearchParams(location.search).get('lineas');
+ if(preset==='principales')filter=new Set(primary.filter(k=>net.lines[k]));
+ if(['tram','bei','urban'].includes(preset)){
+  const lines=Object.keys(net.lines).map(k=>({k,operator:'vg',mode:'bus'}));
+  filter=new Set(setGroup(lines,()=>false,preset,true))
+ }
  const actual=local();
  cam=cameraSystem($('city'),city,net);mob=mobility(m,cam,dirty,()=>{if(pick)renderPanel()});mob.layers();map=cartography(cam,city,net,mob);
  placesData=db;dir=directory(db,net,mob);hubs=interchange({hm,refresh:()=>{if(pick?.spot)renderPanel()}});
  $('layers').hidden=compact();$('expand').hidden=!compact();
  cam.resize(innerWidth,innerHeight);map.resize();home(true);renderLayers();useDay(covered(net,actual.day)?actual.day:net.day);
  now=actual.time;bind();modeUI();
+ if(preset==='urban')expandFamily('urban',true);
  if(!covered(net,actual.day)||!scheduled.some(t=>t.base<=now&&t.times.at(-1)>=now))simulate(true,!covered(net,actual.day)?'Calendario de referencia':'Fuera de servicio');
  poll();mob.tick();refreshCalendar(actual.day);
  const link=readPlan(location.hash,dir);
  if(link){
   const out=link.dir==='salidas';
   plan.start(out?null:link.point,out?link.point:null,link);
-  history.replaceState(null,'','/')
+  history.replaceState(null,'','/mapa.html')
  }
  const entry=new URLSearchParams(location.search),cameraId=entry.get('camara');
  const route=(entry.get('linea')||'').replace(/^BEI /,'');
@@ -687,6 +694,7 @@ async function init(){
  if(mob.items.get(cameraId)?.kind==='camera')place(cameraId);
  window.addEventListener('pagehide',disposeCamera);
  document.addEventListener('visibilitychange',()=>syncCameras());
+ if(entry.get('plan')==='1')plan.start();
  if(location.hash==='#cabina')cab.open();
  window.addEventListener('hashchange',()=>{if(location.hash==='#cabina')cab.open()});
  setTimeout(()=>{if(initial&&mode==='live')simulate(true,'Esperando a Moveuskadi')},4200);

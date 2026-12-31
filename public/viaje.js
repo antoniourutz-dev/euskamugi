@@ -796,7 +796,12 @@ async function showCity(keepPose=false){
  if(err){d3=false;note('Modelo 3D no disponible. Mapa en 2D.')}else note('');
  drawFleet(true);
  const ticket=entryTicket;
- requestAnimationFrame(()=>window.cityEntry.finish(ticket));
+ requestAnimationFrame(()=>{
+  window.cityEntry.finish(ticket);
+  if(params.get('plan')==='1'&&params.get('ciudad')===active&&mode==='urban'){
+   params.delete('plan');beginTrip(true)
+  }
+ });
  if(urbanLayers.current&&!selected){urbanLayers.position();return}
  if(selected)map.focus(selected);else if(solo&&net&&(!d3||isTrain(net.lines[solo]?.operator)))map.fit(fullPoints());else if(solo&&net)map.fit(fullPoints().filter(([x,z])=>town(x,z)===active));else if(zone)map.focus(zone,14.4,2650)
 }
@@ -810,7 +815,7 @@ function openCity(c,startLayer=urbanLayers.kind){
  if(!towns.includes(c))return;
  if(c==='vg'){
   const direct=params.get('ciudad')==='vg';
-  const path=direct?vitoriaUrl(params):'/';
+  const path=direct?'/mapa.html'+vitoriaUrl(params).slice(1):'/mapa.html';
   if(direct)location.replace(path);else location.assign(path);
   return
  }
