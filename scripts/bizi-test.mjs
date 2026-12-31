@@ -131,3 +131,20 @@ test('El mapa solo ofrece las vistas de red y maqueta y la PWA omite el modo de 
  for(const path of ['cab.js','cab.css','avenue.js','data/cab22.json'])assert.ok(!sw.includes('"/'+path+'"'));
  assert.match(read('bizi-tour.js'),/Maqueta 3D/)
 });
+
+test('Las vistas de transporte, conexiones y horarios comparten el tema claro de la portada',()=>{
+ const theme=JSON.parse(read('manifest.webmanifest')).theme_color;
+ for(const page of ['mapa','viaje','conexiones','horarios']){
+  const html=read(page+'.html');
+  assert.ok(html.includes('name="theme-color" content="'+theme+'"'),page);
+  const links=[...html.matchAll(/<link rel="stylesheet" href="\/(.*?)"/g)].map(m=>m[1]);
+  assert.equal(links.at(-1),'bizi-map.css',page);
+  for(const css of links.filter(name=>!name.startsWith('lib/')))
+   assert.doesNotMatch(read(css),/color-scheme:\s*dark/i,css)
+ }
+ assert.match(read('style.css'),/color-scheme:\s*light/);
+ for(const js of ['app.js','viaje.js']){
+  const content=read(js);
+  for(const token of ['fleetPortrait(','nextCall','followActions'])assert.ok(content.includes(token),js+' '+token)
+ }
+});

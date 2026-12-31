@@ -1,3 +1,4 @@
+import {fleetPortrait} from './bizi-fleet.js';
 import {lineView} from './line-view.js';
 import {lineGroups,setGroup,groupButtons,mainKeys} from './transit-groups.js';
 import {urbanShell} from './urban-shell.js';
@@ -717,8 +718,8 @@ function showSelection(){
   html='<h3>'+esc(p.name)+'</h3><small>'+esc(p.sub||codes[active])+'</small><button class="minor26" data-endpoint="origin">Salir desde aquí</button><button class="go26" data-endpoint="target">Cómo llegar</button>'
  }else if(p.uid){
   const v=vehicles.find(v=>v.uid===p.uid);
-  html=chip(p)+`<h3>Hacia ${esc(p.dest)}</h3>`+
-   (v?`<small>${v.simulated?'Simulación':v.gps?(v.mode==='rail'?'Posición publicada':'GPS')+' · '+esc(v.provider||'Operador')+' · '+fmt(local(v.stamp).time):'Posición estimada'} · ${v.delay==null?'Horario':minutes(v.delay)}</small><small>${v.waiting?'Pendiente de salida':'Próxima parada'}</small><b>${esc(v.next)}</b>${following?`<div class="followActions"><button data-refocus>${icon('focus',17)} Recentrar</button><button data-unfollow>Dejar de seguir</button></div><small class="followHint">${d3?'Arrastra para girar. Desplaza la vista con dos dedos o con Mayús y arrastre.':'Arrastra para cambiar el encuadre.'} El vehículo seguirá en pantalla.</small>`:'<button class="minor26" data-refocus>Seguir vehículo</button>'}<button class="minor26" data-code="${esc(v.k)}">Ver línea completa</button>`:'<small>Vehículo fuera de la vista actual</small>')+
+  html='<div class="fleetHeading">'+chip(p)+`<h3>Hacia ${esc(p.dest)}</h3></div>`+
+   (v?`<small>${v.simulated?'Simulación':v.gps?(v.mode==='rail'?'Posición publicada':'GPS')+' · '+esc(v.provider||'Operador')+' · '+fmt(local(v.stamp).time):'Posición estimada'} · ${v.delay==null?'Horario':minutes(v.delay)}</small><div class="nextCall"><small>${v.waiting?'Pendiente de salida':'Próxima parada'}</small><b>${esc(v.next)}</b></div>${following?`<div class="followActions"><button data-refocus>${icon('focus',17)} Recentrar</button><button data-unfollow>Dejar de seguir</button></div><small class="followHint">${d3?'Arrastra para girar. Desplaza la vista con dos dedos o con Mayús y arrastre.':'Arrastra para cambiar el encuadre.'} El vehículo seguirá en pantalla.</small>`:'<button class="minor26" data-refocus>Seguir vehículo</button>'}<button class="minor26" data-code="${esc(v.k)}">Ver línea completa</button>`:'<small>Vehículo fuera de la vista actual</small>')+
    (routeLine?`<small>${esc(routeLine.operator)} · ${fmt(routeLine.depart)} – ${fmt(routeLine.arrive)} · ${routeLine.delay==null?'Horario':minutes(routeLine.delay)}</small>
    <button class="go26" data-endpoint="target">Ir a ${esc(routeLine.alight.name)}</button>`:'')
  }else{
@@ -733,6 +734,7 @@ function showSelection(){
  lastCard=html;
  const focus=box.contains(document.activeElement)?document.activeElement.dataset:null;
  box.innerHTML='<button data-clear="close" class="closeCity" aria-label="Cerrar ficha" title="Cerrar ficha">×</button>'+html+'<button class="minor26" data-clear>Dejar selección</button>';
+ if(p.uid)box.querySelector('.fleetHeading')?.prepend(fleetPortrait({...p,operator:net?.lines[p.k]?.operator||p.op}));
  if(focus){
   const next=Array.from(box.querySelectorAll('button')).find(b=>Object.keys(focus).some(k=>b.dataset[k]===focus[k]));
   (next||box.querySelector('[data-refocus]'))?.focus({preventScroll:true})

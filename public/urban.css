@@ -29,27 +29,27 @@ body.urbanMode{padding:0}
 .urbanMode #tabs27{margin:0 14px;padding:0;background:none;border:0;gap:3px}
 .urbanMode #tabs27 button{color:var(--mint);font-size:.82rem;min-height:42px}
 .urbanMode #tabs27 button:first-child{text-align:left;justify-content:start;padding-left:4px}
-.urbanMode #tabs27 button[aria-pressed=true]{color:white;font-size:1rem;background:none}
-.urbanMode #tabs27 button:not([aria-pressed=true]):hover{background:#ffffff0f}
+.urbanMode #tabs27 button[aria-pressed=true]{color:#143e53;font-size:1rem;background:none}
+.urbanMode #tabs27 button:not([aria-pressed=true]):hover{background:#ebf5f6}
 .urbanMode #route27,.urbanMode #visible29,.areaControl{margin:8px 14px;width:calc(100% - 28px)}
 .urbanMode #route27{padding:12px}
 .areaControl{display:flex;align-items:center;gap:6px}
 .areaControl #zoneBox{flex:1;min-width:0;margin:0}
 .areaControl #zone27{width:100%;font-size:.81rem;padding-left:34px}
-.areaControl #whole27{font-size:.8rem;background:#1a3742;border-radius:11px;color:#8cecd8;padding:0 10px;height:42px}
+.areaControl #whole27{font-size:.8rem;background:#eaf5f6;border-radius:11px;color:#007563;padding:0 10px;height:42px}
 .areaControl #whole27 span{display:none}
 #urbanList .route{--ink:var(--c)}
-#urbanList .lineName b{color:var(--ink);font-size:.95rem;overflow:hidden;text-overflow:ellipsis}
+#urbanList .lineName b{color:color-mix(in srgb,var(--ink) 32%,#0d3446);font-size:.95rem;overflow:hidden;text-overflow:ellipsis}
 #urbanList .lineName small{color:var(--muted)}
 #urbanList .route .toggle{position:relative}
 #urbanList .route .toggle:before{content:'';position:absolute;inset:-11px -4px}
 #urbanList .route .lineName>span+span{flex:1}
 #urbanList .moreLines{margin:7px 14px}
-#urbanList .moreLines summary{cursor:pointer;padding:11px;background:#1a3046;border-radius:10px;font-weight:700;font-size:.86rem}
+#urbanList .moreLines summary{cursor:pointer;padding:11px;background:#f5fbfa;border-radius:10px;font-weight:700;font-size:.86rem}
 #urbanList .inset{padding:0 14px}
 #urbanList .lineManage{display:flex;align-items:center;justify-content:space-between;margin:1px 14px 5px}
 #urbanList .lineManage button{padding:9px 5px;font-size:.81rem;color:var(--mint)}
-#urbanCount{font-size:.81rem;color:#c5d6e5;line-height:1.5}
+#urbanCount{font-size:.81rem;color:#4a6977;line-height:1.5}
 .urbanMode #urbanSelection{
  z-index:4;position:absolute;top:calc(var(--edge) + 77px);right:calc(var(--edge) + 79px);
  width:min(340px,calc(100vw - var(--panel) - 145px));max-height:calc(100% - 205px);overflow:auto;
@@ -58,9 +58,9 @@ body.urbanMode{padding:0}
 #urbanSelection>[data-clear]{margin-bottom:0}
 #cityHud #sky28{
  top:var(--edge);right:calc(var(--edge) + 394px);height:54px;padding:0 15px;gap:8px;
- font-size:.86rem;border-radius:16px;background:var(--plate);color:#eaf4ff
+ font-size:.86rem;border-radius:16px;background:var(--plate);color:#143e53
 }
-#cityHud #sky28 svg{color:#ffe0a2}
+#cityHud #sky28 svg{color:#975011}
 #cityHud #showFleet{height:100%;padding:0 13px;color:var(--mint)}
 #cityHud #expand b>span{display:inline;margin:0}
 .urbanMode #chart:has(#land:not([hidden])) :is(#north,#credit){display:none!important}
@@ -71,7 +71,7 @@ body.urbanMode{padding:0}
 .urbanMode #stage.folded #expand{display:flex}
 .urbanMode #urbanSelection .followActions button{font-size:.8rem}
 .urbanMode #dialog{width:min(430px,93vw)}
-#dialog .cityPlaces button{justify-content:flex-start;width:100%;text-align:left;color:#e3effb;border-bottom:1px solid var(--border);padding:13px 3px}
+#dialog .cityPlaces button{justify-content:flex-start;width:100%;text-align:left;color:#143e53;border-bottom:1px solid var(--border);padding:13px 3px}
 #dialog .cityPlaces button svg{color:var(--mint)}
 @media(max-width:1050px){
  #cityHud #sky28{right:calc(var(--edge) + 354px);padding:0 10px}
@@ -81,7 +81,7 @@ body.urbanMode{padding:0}
 @media(max-width:760px),(max-height:510px){
  .urbanMode #side{max-height:calc(100% - 28px);width:min(340px,calc(100% - 24px))}
  .urbanMode #stage:not(.folded) #side{z-index:12}
- .urbanMode #stage:not(.folded)::after{content:'';position:absolute;inset:0;background:#03132466;pointer-events:none}
+ .urbanMode #stage:not(.folded)::after{content:'';position:absolute;inset:0;background:#ebf5f6;pointer-events:none}
  .urbanMode #urbanSelection{top:auto;left:12px;right:12px;bottom:32px;width:auto;max-height:43%;padding:14px}
  .urbanMode.sim #urbanSelection{bottom:100px;max-height:37%}
  #cityHud #sky28,.urbanMode #chart:has(#mapKey28:not([hidden])) #sky28{right:auto;left:62px;top:74px;height:44px;font-size:.83rem;border-radius:13px}
@@ -106,8 +106,8 @@ body.urbanMode{padding:0}
 }
 .urbanMode #urbanSelection{overscroll-behavior:contain}
 #urbanSelection h3{padding-right:36px;margin-block:8px}
-#urbanSelection .closeCity{position:absolute;top:7px;right:7px;border-radius:12px;width:40px;height:40px;font-size:1.55rem;background:#253c52;color:white;line-height:1}
-#urbanSelection .closeCity:hover{background:#304c62}
+#urbanSelection .closeCity{position:absolute;top:7px;right:7px;border-radius:12px;width:40px;height:40px;font-size:1.55rem;background:#eaf5f6;color:#143e53;line-height:1}
+#urbanSelection .closeCity:hover{background:#d4f1ea}
 @media(max-width:365px){.urbanMode #legend{font-size:.64rem;gap:4px;padding-inline:6px}}
 @media(max-width:344px){.urbanMode #legend{display:none}}
 @media(max-width:760px) and (min-height:511px){
@@ -128,45 +128,45 @@ body.urbanMode{padding:0}
 
 /* Independent layer switches and transport families. */
 .urbanMode #mode28 button{display:flex;align-items:center;justify-content:center;gap:7px}
-#mobCount30{font-size:.77rem;line-height:20px;min-width:20px;border-radius:20px;color:#0c202a;background:var(--mint)}
+#mobCount30{font-size:.77rem;line-height:20px;min-width:20px;border-radius:20px;color:#143e53;background:#c5f4e4}
 #quickMob.hasLayers{color:var(--mint);border-color:#57e6bf}
 .all30{display:flex;align-items:center;gap:14px;font-size:.86rem}
 .all30 b{margin-right:auto}.all30 button{color:var(--mint);min-height:36px;font-size:.86rem}
 .all30 button:disabled{opacity:.52}
 .urbanMode #grid28{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0 16px}
-.layer30{display:flex;align-items:center;border:1px solid var(--hair);border-radius:11px;background:#162a3d;overflow:hidden}
+.layer30{display:flex;align-items:center;border:1px solid var(--hair);border-radius:11px;background:#f5fbfa;overflow:hidden}
 .urbanMode #grid28 .layer30 button{min-width:0;margin:0;padding:0;gap:3px;background:none;border:0;border-radius:0;font-size:.8rem;min-height:55px}
 .urbanMode #grid28 .layer30 button:first-child{flex:1}
-.layer30:has([aria-pressed=true]){background:color-mix(in srgb,var(--color) 12%,#0a1a2e);border-color:var(--color)}
+.layer30:has([aria-pressed=true]){background:color-mix(in srgb,var(--color) 12%,#c7f1e4);border-color:var(--color)}
 .urbanMode #grid28 button[data-pin]{width:40px;flex-shrink:0;border-left:1px solid var(--hair)}
-.layer30 i{display:flex;align-items:center;width:30px;height:18px;border-radius:16px;background:#425469;padding:2px}
+.layer30 i{display:flex;align-items:center;width:30px;height:18px;border-radius:16px;background:#dfedf1;padding:2px}
 .layer30 i:before{content:'';display:block;width:14px;height:14px;border-radius:50%;background:#c9d6e0}
-.layer30 [aria-checked=true] i{background:var(--mint)}
-.layer30 [aria-checked=true] i:before{background:#102336;transform:translateX(12px)}
+.layer30 [aria-checked=true] i{background:#0a947b}
+.layer30 [aria-checked=true] i:before{background:#fffefa;transform:translateX(12px)}
 .urbanMode #grid28 button:focus-visible{outline:2px solid white;outline-offset:-3px}
 #urbanList .service30{border-top:1px solid var(--line);--c:var(--mint)}
 #urbanList .group30{display:flex;align-items:center;gap:6px;padding:0 12px 0 15px}
 #urbanList .group30 button:first-child{flex:1;display:flex;align-items:center;justify-content:flex-start;gap:7px;min-height:51px;line-height:1.16;font-size:.9rem;font-weight:750;text-align:left}
 #urbanList .group30 button:first-child>span{flex:1;min-width:0}
-#urbanList .group30 svg{color:#a7c7da;flex-shrink:0}
+#urbanList .group30 svg{color:#4a6977;flex-shrink:0}
 #urbanList .group30 button[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
-#urbanList .group30 small{font-size:.77rem;color:#adc0d3;white-space:nowrap;font-weight:600}
+#urbanList .group30 small{font-size:.77rem;color:#4a6977;white-space:nowrap;font-weight:600}
 #urbanList .group30 [data-onlygroup]{padding:4px;min-height:41px;color:var(--mint);font-size:.8rem}
 #urbanList .group30 .toggle{position:relative;flex-shrink:0}
 #urbanList .group30 .toggle:before{position:absolute;content:'';inset:-11px -3px}
-#urbanList .group30 .toggle[data-some=true]{background:#377c79}
-#urbanList .group30 .toggle[data-some=true]:after{background:var(--mint);transform:translateX(7px)}
-#urbanList .service30 .route{background:#0b1c2a66;min-height:51px}
+#urbanList .group30 .toggle[data-some=true]{background:#daf6eb}
+#urbanList .group30 .toggle[data-some=true]:after{background:#0a947b;transform:translateX(7px)}
+#urbanList .service30 .route{background:#ebf5f6;min-height:51px}
 .fleet30{padding-inline:13px}
 #urbanList .fleet30 h3{margin-top:13px}
 .urbanMode.inspect #mapKey28{display:none}
 @media(max-width:760px),(max-height:510px){.urbanMode #mapKey28{display:none}}
 @media(min-width:761px) and (max-width:1140px){body.urbanMode.sim #navigation #showFleet{font-size:0;gap:0}}
-.urbanMode #linkedLines30{display:flex;align-items:center;text-align:left;gap:7px;min-height:44px;width:100%;margin:1px 0 3px;padding:5px 9px;border-radius:10px;background:#19354a;color:#ecf5ff;font-size:.81rem;font-weight:600;line-height:1.28}
+.urbanMode #linkedLines30{display:flex;align-items:center;text-align:left;gap:7px;min-height:44px;width:100%;margin:1px 0 3px;padding:5px 9px;border-radius:10px;background:#eaf5f6;color:#143e53;font-size:.81rem;font-weight:600;line-height:1.28}
 #linkedLines30 svg{width:17px;height:17px;flex-shrink:0}
 #linkedLines30 b{margin-left:auto;color:var(--mint);white-space:nowrap;font-weight:750}
-.urbanMode #linkedLines30[data-off=true]{background:#362e28;color:#ffdf9a}
-.urbanMode #linkedLines30:hover{background:#23435b}
+.urbanMode #linkedLines30[data-off=true]{background:#ffe9e8;color:#975011}
+.urbanMode #linkedLines30:hover{background:#d4f1ea}
 #linkedLines30:focus-visible{outline:2px solid white;outline-offset:1px}
 
 .travel #loading{position:fixed;z-index:2000}

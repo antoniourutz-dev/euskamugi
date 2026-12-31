@@ -1,5 +1,5 @@
 @font-face{font-family:Nunito;src:url('/lib/nunito-700Bold.woff') format('woff');font-weight:400 1000;font-display:swap}
-:root{--deep:#12627b;--petrol:#143e53;--leaf:#007665;--paper:#fffefa;--relief:0 4px 0 #c4dce1,0 8px 0 -1px #16445d56,0 12px 24px #123e5a36;--plate:#123c50f7;--mint:#69f1d8;font-family:Nunito,Manrope,system-ui,sans-serif}
+:root{--deep:#12627b;--petrol:#143e53;--leaf:#007665;--paper:#fffefa;--relief:0 4px 0 #c4dce1,0 8px 0 -1px #16445d56,0 12px 24px #123e5a36;--plate:#fffefa;--mint:#007865;font-family:Nunito,Manrope,system-ui,sans-serif}
 html body{font-family:Nunito,Manrope,system-ui,sans-serif}
 .homeBizi{display:flex;align-items:center;transition:transform .2s}
 .homeBizi:hover{transform:rotate(-5deg) scale(1.09)}
@@ -27,7 +27,7 @@ html body{font-family:Nunito,Manrope,system-ui,sans-serif}
 :is(#layers,#urban) .search{background:#eaf4f5;box-shadow:inset 0 0 0 1px #cee4e6}
 :is(#layers,#urban) .search input,:is(#layers,#urban) .search input::placeholder,:is(#layers,#urban) kbd{color:#426374}
 :is(#layers,#urban) #shortcuts button{background:#e7f2f2;color:#17637b}
-:is(#layers,#urban) #shortcuts #plan,#quickPlan{color:#fff;background:linear-gradient(#ffab2f,#fa791d);box-shadow:0 3px 0 #cf5e0e;text-shadow:0 1px 2px #ad500c}
+:is(#layers,#urban) #shortcuts #plan,#quickPlan{color:#532c07;background:linear-gradient(#ffb441,#ff9023);box-shadow:0 3px 0 #cf5e0e;text-shadow:none}
 :is(#layers,#urban) #shortcuts #plan:hover,#quickPlan:hover{filter:saturate(1.2)}
 :is(#layers,#urban) .zoneLinks :is(a,button,#openTerritory),:is(#layers,#urban) :is(.cities27,#otherCities) a{background:#dbf6ed;color:#086958}
 :is(#layers,#urban) :is(.cities27,#otherCities) a{background:#e5f1f5;color:#165674}
@@ -49,12 +49,12 @@ html body{font-family:Nunito,Manrope,system-ui,sans-serif}
 .toggle[aria-checked=false]:after,.toggle:after{background:white}
 #layers .summary,#urban .summary{background:#f3f9f8}
 #navigation #showFleet,#navigation [data-install],#right #findMe,#right #sights{color:#047565}
-:is(#layers,#urban) :is(#mobBody,#mobility28,#results,#urbanResults,#sources26,#visible29,.areaControl,#route27,.moreLines){--mint:#72f1cf;--ink:#f4fbfc;--muted:#c0d8e2;--line:#ffffff2e;color:#eef8fc;background-color:#143e53}
+:is(#layers,#urban) :is(#mobBody,#mobility28,#results,#urbanResults,#sources26,#visible29,.areaControl,#route27,.moreLines){--mint:#007865;--ink:#143e53;--muted:#4a6977;--line:#d7e8e8;color:var(--ink);background-color:var(--paper)}
 #urban .areaControl{border-radius:11px}
 #urban #sources26{color:var(--muted);background:#eff7f7}
 #right #light29{background:#fffefa;color:var(--petrol)}
 #layers button:focus-visible,#urban button:focus-visible,#modes button:focus-visible{outline:3px solid #1f83ba;outline-offset:-3px}
-#dialog,.tnav,#journey,#panel,#urbanSelection,body:not(.urbanMode) #side{background-color:#133e52}
+#dialog,.tnav,#journey,#panel,#urbanSelection,body:not(.urbanMode) #side{background:var(--paper);color:var(--petrol)}
 #dialog,.tnav,#journey,#panel,#urbanSelection{border-radius:20px}
 #journey .journeyHead{background:#fffefa;color:#143e53}
 #journey .journeyHead :is(button,span){color:var(--leaf)}
@@ -62,8 +62,8 @@ html body{font-family:Nunito,Manrope,system-ui,sans-serif}
 #journey .ends>div button,#inputForm .terminals label{color:#007865}
 #journey .ends input,#inputForm .terminals input{color:var(--petrol)}
 #journey .ends input::placeholder,#inputForm .terminals input::placeholder{color:#527684}
-#journey .goBar button:first-child,#inputForm #go{background:linear-gradient(#ffab2f,#fa791d);color:#fff;box-shadow:0 3px 0 #c0580a;text-shadow:0 1px 2px #99440d;font-size:1rem}
-body:not(.urbanMode) #side:has(#inputForm:not([hidden])){background:linear-gradient(#126279,#123e53 88%)} 
+#journey .goBar button:first-child,#inputForm #go{background:linear-gradient(#ffb441,#ff9023);color:#532c07;box-shadow:0 3px 0 #c0580a;text-shadow:none;font-size:1rem}
+body:not(.urbanMode) #side:has(#inputForm:not([hidden])){background:linear-gradient(#e2f8f2,#fffefa 42%)} 
 @media(max-width:760px){#layers,.urbanMode #side{border-radius:21px 21px 0 0}#modes{border-radius:15px}}
 
 /* The ride is an alternate camera on the geographical canvas. */
@@ -93,7 +93,7 @@ body.ridingBizi :is(#map,#sky,#chart){width:100%;height:100%;inset:0}
 .rideHud .rideTools button span{font-size:27px}
 .rideHud .rideBar{position:absolute;max-width:calc(100% - 24px);width:max-content;left:50%;transform:translateX(-50%);bottom:var(--foot);gap:11px;padding:10px 13px 12px 12px;border-radius:25px}
 .rideHud .rideBar button{background:#e2f6f1;box-shadow:0 3px 0 #aecfc9;color:#09685f;flex:none;width:50px;height:49px}
-.rideHud .rideBar [data-do=next]{color:#fff;background:linear-gradient(#ffad32,#fb7916);box-shadow:0 4px 0 #c24f0a}
+.rideHud .rideBar [data-do=next]{color:#532c07;background:linear-gradient(#ffb441,#ff9023);box-shadow:0 4px 0 #c24f0a}
 .rideHud .rideSign{display:flex;align-items:center;gap:14px;min-width:0;margin-right:13px}
 .rideSign>b{background:#104c61;color:white;border-radius:15px;display:grid;place-items:center;min-width:53px;height:53px;padding:0 10px;font-size:20px}
 .rideSign>div{min-width:0;max-width:min(410px,46vw);text-align:left;line-height:1.35}
@@ -117,3 +117,89 @@ body.ridingBizi :is(#map,#sky,#chart){width:100%;height:100%;inset:0}
  .rideHud .rideBar button{width:44px;height:43px}
 }
 @media(max-height:510px){.rideHud .rideTools{top:48%}.rideHud .rideBar{bottom:20px;left:12px;transform:none;width:auto}}
+
+/* Shared surfaces for selections, stop boards, the journey planner and dialogs. */
+:is(#panel,#urbanSelection,#journey,#dialog,#lines29,#cityServices,#zones,#pwaGuide,.positionPreview,.zoom28,#playback,#results,#urbanResults,#suggestions){
+ --plate:var(--paper);--ink:var(--petrol);--muted:#496875;--line:#d5e7e7;--border:#c8e0e1;--mint:var(--leaf);
+ color:var(--petrol);background:var(--paper);box-shadow:var(--relief);border:1px solid #fff;backdrop-filter:none;color-scheme:light
+}
+:is(#panel,#urbanSelection,#journey,#dialog,#lines29,#cityServices,#zones,#pwaGuide,.positionPreview){border-radius:23px}
+dialog::backdrop{background:#0b314771;backdrop-filter:blur(4px)}
+:is(#panel,#dialog,#urbanSelection,#journey,#zones,#lines29,#cityServices,#side,#layers,#regionalMap) :is(input,textarea,select){color:#153e51;color-scheme:light}
+:is(#panel,#dialog,#urbanSelection,#journey,#zones,#lines29,#cityServices,#side,#layers,#regionalMap) input::placeholder{color:#5a7584}
+:is(#panel,#dialog,#journey,#urbanSelection,#zones,#cityServices,#lines29) :is(h1,h2,h3,h4,b){color:var(--petrol)}
+#panel .head,#dialog .head,.urbanMode #urbanSelection .fleetHeading,#zones .zb-head,#cityServices header,#lines29 header{
+ background:linear-gradient(115deg,#ddf7ed,#effaf6 74%);border-bottom:1px solid #cfe7df;color:var(--petrol)
+}
+#panel .head{padding:16px 15px 15px 18px;gap:7px;flex-shrink:0}
+#headText h2,.urbanMode #urbanSelection .fleetHeading h3{margin:5px 0 0;font-weight:900;letter-spacing:-.025em;font-size:1.28rem;line-height:1.16;overflow-wrap:anywhere}
+#headText small{clear:both;color:#386b70;font-size:.81rem;line-height:1.35;padding-top:5px;margin:0}
+#headText .frow{color:#24665f;font-weight:800}
+:is(#panel,#dialog) .head .icon,.urbanMode #urbanSelection .closeCity,#zones .zb-head button,#lines29 header button{
+ color:#1b5b69;background:white;border:1px solid #d5e7e1;box-shadow:0 2px 0 #c6dfd8;border-radius:12px;min-width:34px;min-height:34px;flex:none;margin:0
+}
+:is(#panel,#dialog) .head .icon:hover,.urbanMode #urbanSelection .closeCity:hover{background:#c9f0e2}
+.urbanMode #urbanSelection{background:var(--paper);color:var(--petrol);border:1px solid #fff;border-radius:23px;padding:16px 18px 18px;box-shadow:var(--relief)}
+.urbanMode #urbanSelection .fleetHeading{margin:-16px -18px 11px;padding:17px 58px 15px 17px;display:flow-root}
+.urbanMode #urbanSelection .fleetHeading h3{padding:0}
+.urbanMode #urbanSelection .closeCity{right:13px;top:14px;z-index:2;width:35px;height:35px}
+#headText .fleetPortrait,#urbanSelection .fleetPortrait{float:right;display:block;width:79px;height:auto;max-width:34%;margin:1px -5px 0 3px;filter:drop-shadow(0 3px 1px #19475b20)}
+#detail{padding:15px 18px 18px}
+:is(#detail,#urbanSelection) .nextCall{margin:0 0 4px;padding:12px 14px 12px 23px;border:1px solid #d9eae8;background:#f1f8f8;border-radius:15px;position:relative}
+:is(#detail,#urbanSelection) .nextCall:before{content:"";position:absolute;left:8px;top:12px;bottom:12px;border-radius:6px;width:5px;background:#1cb095}
+:is(#detail,#urbanSelection) .nextCall small{display:block;color:#12695d;font-weight:800;font-size:.79rem}
+#detail .nextCall .big,#urbanSelection .nextCall b{display:block;padding:0;margin:3px 0 0;line-height:1.23;color:#153e53;font-weight:900;letter-spacing:-.023em;text-align:left;font-size:1.12rem}
+#urbanSelection .nextCall{margin:12px 0}
+:is(#detail,#urbanSelection) .metric{padding:10px 1px;align-items:center;font-size:.86rem}
+#detail .metric b{font-variant-numeric:tabular-nums;color:#143e53}
+#detail .metric span{color:#496676}
+#detail .followActions,#urbanSelection .followActions{display:grid;grid-template-columns:1fr 1.09fr;gap:9px;margin:14px 0 10px}
+:is(#detail,#urbanSelection) .followActions button{background:#e8f4f4;color:#19586a;font-weight:800;border:1px solid #cfe5e6;border-radius:13px;box-shadow:0 3px 0 #c6dee1;font-size:.83rem;padding:9px 5px}
+:is(#detail,#urbanSelection) .followActions button:first-child{background:linear-gradient(#139a83,#007964);border:1px solid #007960;color:white;box-shadow:0 3px 0 #00584e}
+:is(#detail,#urbanSelection) .followHint{display:block;font-size:.8rem;line-height:1.4;color:#4b6b78;margin:9px 1px 14px}
+#detail h3{font-size:.98rem;line-height:1.3;margin:17px 0 4px}
+#detail .entry,#results .item{border-bottom:1px solid #e1ecec}
+#detail .entry:hover,#results .item:hover,#urbanSelection .minor26:hover,.townItem:hover{color:#0b655b;background:#ebf8f3}
+#detail .entry strong{color:#007361}
+#detail .entry .stationDot{background:#fff;box-shadow:0 0 0 3px #e9f5f3;flex:none;width:12px;height:12px;border-width:3px}
+#detail .plain{background:#e6f4f1;color:#07695e;min-height:38px;border-radius:11px;padding:6px 10px;margin-top:8px}
+:is(#detail,#modalBody,#panel) :is(p,small,.source),#urbanSelection>small{color:#466573}
+:is(#detail,#urbanSelection,#dialog,#journey,#side) :is(.action,.go26),.connections .primary,#zones #zb-schedule,#lines29 footer [data-act="save"]{border:0;border-radius:12px;background:linear-gradient(#ffb441,#ff9023);box-shadow:0 3px 0 #d8690d;color:#532c07;text-shadow:none;font-weight:900}
+:is(#detail,#urbanSelection,#dialog,#journey,#side) .action svg,.connections .primary svg{color:inherit}
+:is(#detail,#urbanSelection,#dialog,#journey,#side) :is(.action,.go26):hover,.connections .primary:hover,#zones #zb-schedule:hover{filter:brightness(1.038)}
+:is(#urban,#layers,#journey,#side) :is(.svcLaunch,.minor26,.launchZones,#visible29){color:#10665f;background:#e2f4ef;border-radius:13px}
+#urban #visible29{background:#e1f4ef}
+#urban #visible29 b,#urban #visible29 svg,#urban #visible29 span{color:#126657}
+#mobility28 .layer30,#mobBody .layer30{background:#eff7f7;border:1px solid #d3e6e7;border-radius:14px;color:var(--petrol)}
+:is(#urban,#layers) .layer30:has([aria-pressed=true]){background:#d6f5e9;border-color:#76cfb4}
+#urbanList .moreLines,.areaControl{color:#136260}
+#grid28 .actions28 button:first-child,.actions28 button:first-child{background:#d1f6e8;color:#075e50}
+#lines29 .picks29 button,#cityServices .svcKinds button,#zones .zb-pages button{border-radius:12px}
+#credit,#osm,#mapCredits,.fm-credit{color:#123b51;background:#ffffffe3;text-shadow:none;padding:2px 5px;border-radius:6px}
+#geo :is(.town,.hubLabel){color:#123b51;text-shadow:0 0 3px white,0 0 4px white,0 0 7px white}
+#playback{background:#fffefa;color:#123e53}
+#playback #play{background:#ffbb56;color:#113e52}
+#playback :is(select,#speed,#chosen,.chosen){color:var(--petrol)}
+body.connections .mast,.tnav{border-bottom:1px solid #cce5e6;background:#fffefa;box-shadow:0 3px 0 #cbdfe052}
+body.connections :is(.options,.listPanel,.detail,.infoBlock,.sources,.nightGuide),.travel #side:not(.urbanMode){border-color:#d6e5e5}
+body.connections :is(.listPanel,.detail,.infoBlock,.sources,.nightGuide){background:#fffefa;border-radius:21px;box-shadow:0 3px 0 #c5dede,0 10px 25px #19455912}
+body.connections .run:hover,body.connections .run.active{background:#e2f6ef;color:#075e50}
+body.connections .ticketHead,#journey .routeHero,#netPanel .netHead{background:linear-gradient(125deg,#d9f6ec,#f8fcf8)}
+#cityServices,#lines29,#zones{box-shadow:var(--relief)}
+#zones .zb-head,#zones .zb-side,#zones .zb-controls,#zones .zb-detail,#zones .zb-pages{color:var(--petrol)}
+#zones .zb-head button[aria-pressed=true],#zones button[aria-pressed=true],#cityServices button[aria-pressed=true],#lines29 button[aria-pressed=true]{background:#087565;color:white;border-color:#087565}
+#zones button[aria-pressed=true] :is(svg,b,small),#cityServices button[aria-pressed=true] :is(svg,b,small){color:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid #117fac;outline-offset:2px}
+@media(max-width:760px),(max-height:510px){
+ #panel .head{padding:11px 13px 10px 15px}#headText h2{font-size:1.12rem}
+ #headText .fleetPortrait,#urbanSelection .fleetPortrait{width:63px;margin-top:0}
+ #detail{padding:10px 14px 15px}
+ #panel .head .icon{min-width:36px;min-height:36px}
+ .urbanMode #urbanSelection{padding:13px}
+ .urbanMode #urbanSelection .fleetHeading{margin:-13px -13px 9px;padding:13px 51px 12px 13px}
+ .urbanMode #urbanSelection .fleetHeading h3{font-size:1.12rem}
+ #detail .nextCall,#urbanSelection .nextCall{padding-block:8px}
+ #detail .metric{padding:7px 0}
+ #detail .followActions,#urbanSelection .followActions{margin-block:10px}
+ #detail .followHint,#urbanSelection .followHint{margin:7px 0 8px}
+}

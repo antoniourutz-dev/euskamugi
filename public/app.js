@@ -1,3 +1,4 @@
+import {fleetPortrait} from './bizi-fleet.js';
 import {streetTour,cameraDistance,chase,viewAngle} from './bizi-tour.js';
 import {lineView} from './line-view.js';
 import {atHome,homeView,smallView,viewOffset} from './city-view.js';
@@ -386,11 +387,11 @@ function renderPanel(force=false){
      const next=net.stops[t.points[i][0]];
      const source=mode==='sim'?'Simulada · horario':v.gps?'Estimada desde GPS · '+t.g.source:v.delay!=null?'Estimada · '+(t.updateSource||'horario y ajuste'):'Estimada · solo horario';
      head+='<small>Posición '+esc(source[0].toLowerCase()==='g'?source:source[0].toLowerCase()+source.slice(1))+'</small>';
-     body='<small>'+(hold?'En parada':'Próxima parada')+'</small><button class="big" data-sid="'+esc(next.id)+'">'+esc(next.name)+'</button>';
+     body='<div class="nextCall"><small>'+(hold?'En parada':'Próxima parada')+'</small><button class="big" data-sid="'+esc(next.id)+'">'+esc(next.name)+'</button></div>';
      body+=metric(hold?'Salida':'Llegada',hms(v.eta)+' · '+arrivals(v.eta));
      body+=metric('Desvío horario',mode==='sim'?'Horario teórico':delayText(v.delay));
      if(v.gps)body+=metric('Lectura GPS',hms(local(t.g.stamp).time)+(t.g.pos.speed!=null?' · '+Math.round(t.g.pos.speed*3.6)+' km/h':''));
-     body+=(follow?'<div class="followActions"><button type="button" data-center-vehicle>'+icon('focus',17)+'Recentrar</button><button type="button" data-follow="1">Dejar de seguir</button></div><small class="followHint">Arrastra para girar. Desplaza la vista con dos dedos o con Mayús y arrastre. Pellizca o usa la rueda para acercarte.</small>':'<button class="action" data-follow="1">'+icon('focus',18)+'Seguir vehículo</button>');
+     body+=(follow?'<div class="followActions"><button type="button" data-center-vehicle>'+icon('focus',17)+'Recentrar</button><button type="button" data-follow="1">Dejar de seguir</button></div><small class="followHint">Arrastra para girar y usa la rueda o pellizca para acercarte.</small>':'<button class="action" data-follow="1">'+icon('focus',18)+'Seguir vehículo</button>');
      if(t.diverted)body+='<p class="warn">'+esc(t.diverted)+' · Hay paradas suspendidas. Se representa el trazado habitual.</p>';
      body+=relatedAlerts(next,pick.k,t);
      if(i<t.points.length-1)body+='<h3>Siguientes paradas</h3>';
@@ -412,7 +413,12 @@ function renderPanel(force=false){
    body+='<h3>Paradas de la línea</h3>';
    for(let id of ids)body+='<button class="entry" data-sid="'+esc(id)+'"><i class="stationDot" style="--c:'+colors[k]+'"></i><span>'+esc(net.stops[id].name)+'</span>'+icon('right',15)+'</button>';
  }
- if(force||lastHead!==head){$('headText').innerHTML=head;lastHead=head}
+ if(force||lastHead!==head){
+  const header=$('headText');header.innerHTML=head;
+  if(pick.k&&net.lines[pick.k])header.prepend(fleetPortrait({k:pick.k,operator:'vg',mode:net.lines[pick.k].op?'bus':'tram'}));
+  $('panel').classList.toggle('vehicleCard',!!pick.uid);
+  lastHead=head
+ }
  const inner=$('detail');const scroll=inner.scrollTop;
  if(force||lastDetails!==body){
    const focused=inner.contains(document.activeElement)&&document.activeElement.closest('[data-center-vehicle],[data-follow]');

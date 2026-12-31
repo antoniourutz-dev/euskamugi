@@ -13,7 +13,7 @@
  body:not(.inspect) #viewer #navigation{
   display:flex;bottom:calc(var(--base) + var(--player));height:var(--dock);
   left:var(--side-l);right:var(--side-r);margin:auto;max-width:460px;
-  gap:0;padding:0;border-radius:16px;background:#102033f5;z-index:3
+  gap:0;padding:0;border-radius:16px;background:#fffefa;z-index:3
  }
  #viewer #navigation :is(#openConnections,.installApp){
   display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;

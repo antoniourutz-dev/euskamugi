@@ -18,7 +18,7 @@ const filters={all:'Todas',bizkaia:'Bizkaia',gipuzkoa:'Gipuzkoa',araba:'Álava',
 const titles={regional:'Conexiones',night:'Gautxori',bux:'BUX',game:'Partidos'};
 const formatDay=(d,full=false)=>new Date(midnight(d)*1000).toLocaleDateString('es-ES',{weekday:full?'long':'short',month:'short',day:'numeric',timeZone:'UTC'}).replace(/[.,]/g,'');
 const asSec=v=>v?Number(v.split(':')[0])*3600+Number(v.split(':')[1])*60:0;
-const styled=(s,c)=>`<b style="color:${c}">${esc(s)}</b>`;
+const styled=(s,c)=>`<b style="color:color-mix(in srgb,${c} 34%,#123b4f)">${esc(s)}</b>`;
 const option=(key,text,selected)=>`<option value="${esc(key)}" ${selected?'selected':''}>${esc(text)}</option>`;
 const pressed=String;
 const narrow=matchMedia('(max-width:380px)');
@@ -535,4 +535,3 @@ if(tab==='regional'){
 }
 window.addEventListener('online',()=>{renew();refresh(true)});
 tick();setInterval(tick,2000);document.addEventListener('visibilitychange',tick);
-

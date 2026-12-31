@@ -31,7 +31,7 @@ const metres=(pt,p)=>Math.round(Math.hypot(pt.x-p.x,pt.z-p.z));
 const distance=d=>d>=1000?(d/1000).toFixed(1).replace('.',',')+' km':d+' m';
 const clock=s=>s.slice(11,16);
 const colorTraffic=n=>n==null?'#7488a1':n>=100?'#ff8a86':n>=30?'#ffce67':'#5bebce';
-const baseTag=(k,title)=>'<div class="frow" style="color:'+kinds[k][1]+'">'+icon(k,17)+esc(kinds[k][0])+'</div><h2>'+esc(title)+'</h2>';
+const baseTag=(k,title)=>'<div class="frow" style="color:color-mix(in srgb,'+kinds[k][1]+' 30%,#103849)">'+icon(k,17)+esc(kinds[k][0])+'</div><h2>'+esc(title)+'</h2>';
 const available=n=>Number.isInteger(n)&&n>=0;
 const labelNumber=n=>available(n)?String(n):'—';
 const rowNum=(v,s)=>'<div><b>'+labelNumber(v)+'</b><small>'+s+'</small></div>';

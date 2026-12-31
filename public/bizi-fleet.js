@@ -40,3 +40,12 @@ function cachedPicture(id,city){
  }
  return pictures.get(name)
 }
+
+// Reuse the same cached, locally rendered vehicle art in route details.
+export function fleetPortrait(t){
+ const source=miniature(t),canvas=document.createElement('canvas');
+ canvas.setAttribute('aria-hidden','true');
+ canvas.className='fleetPortrait';canvas.width=source.width;canvas.height=source.height;
+ canvas.getContext('2d').drawImage(source,0,0);
+ return canvas
+}
